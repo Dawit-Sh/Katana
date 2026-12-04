@@ -44,7 +44,7 @@ class GitHubReleaseSource(
     }
 
     companion object {
-        const val DEFAULT_REPOSITORY = "Dawit-Sh/Katana"
+        const val DEFAULT_REPOSITORY = "lykaiosx/Katana"
     }
 }
 

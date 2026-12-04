@@ -37,6 +37,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // The Katana Desk library test build installs beside the real Katana (its own id, name and data),
+            // signed with this PC's debug key.
+            applicationIdSuffix = ".sync"
+        }
         release {
             // R8: much less code for the Fire 7 to load and check at every start. Keep rules in
             // proguard-rules.pro; the Baseline Profile is in src/main/baselineProfiles.

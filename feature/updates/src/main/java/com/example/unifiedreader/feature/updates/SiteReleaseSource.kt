@@ -40,7 +40,7 @@ class SiteReleaseSource(
 
     companion object {
         /** The download site's record of the newest release; the one place the app names it. */
-        const val LATEST_RELEASE_URL = "https://dawitsh.dev/Katana/latest.json"
+        const val LATEST_RELEASE_URL = "https://lykaiosx.github.io/Katana/latest.json"
     }
 }
 
