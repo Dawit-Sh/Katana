@@ -5,6 +5,9 @@ enum class SourceType {
     STUMP,
     GRIMMORY,
     LOCAL,
+
+    /** The whole library Katana Desk on the PC serves (its protocol-2 routes), beside the books brought here. */
+    KATANA_DESK,
 }
 
 enum class FormatType {
@@ -176,6 +179,8 @@ fun ReadableItem.supportsManualReadStatusAction(): Boolean = when (sourceType) {
     SourceType.GRIMMORY -> true
     // Nothing to tell a server: the status only changes on this device.
     SourceType.LOCAL -> true
+    // The desk takes a status as Grimmory does (POST /api/v1/books/status).
+    SourceType.KATANA_DESK -> true
 }
 
 fun ReadableItem.kavitaSeriesGroupKey(): String? {
@@ -218,7 +223,8 @@ fun ReadableItem.comicSeriesPreferenceKey(): String? {
         }
 
         SourceType.GRIMMORY,
-        SourceType.LOCAL -> null
+        SourceType.LOCAL,
+        SourceType.KATANA_DESK -> null
     }
 }
 

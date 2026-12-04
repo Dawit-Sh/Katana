@@ -42,6 +42,7 @@ internal fun SourceType.exampleServerUrl(): String = when (this) {
     SourceType.STUMP -> "http://192.168.1.10:10801"
     SourceType.GRIMMORY -> "http://192.168.1.10:6060"
     SourceType.LOCAL -> ""
+    SourceType.KATANA_DESK -> "http://192.168.1.10:47615"
 }
 
 private fun SourceType.defaultServerName(): String = when (this) {
@@ -49,6 +50,7 @@ private fun SourceType.defaultServerName(): String = when (this) {
     SourceType.STUMP -> "Stump"
     SourceType.GRIMMORY -> "Grimmory"
     SourceType.LOCAL -> ""
+    SourceType.KATANA_DESK -> "Katana Desk"
 }
 
 /** Everything a source page can do, bundled so the app wires one object per source. */

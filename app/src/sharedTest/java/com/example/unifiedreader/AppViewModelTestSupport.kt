@@ -1381,6 +1381,7 @@ private fun SourceType.localJournalWriteSyncState(): SyncState = when (this) {
     SourceType.KAVITA,
     SourceType.GRIMMORY -> SyncState.DIRTY
     SourceType.STUMP,
+    SourceType.KATANA_DESK,
     SourceType.LOCAL -> SyncState.CLEAN
 }
 

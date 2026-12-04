@@ -135,7 +135,8 @@ private fun ReadableItem.seriesIssueGroupKey(): SeriesIssueGroupKey? = when (sou
     }
 
     SourceType.GRIMMORY,
-    SourceType.LOCAL -> if (kind == ReadableItemKind.COMIC) {
+    SourceType.LOCAL,
+    SourceType.KATANA_DESK -> if (kind == ReadableItemKind.COMIC) {
         localMetadataSeriesKey()?.let { seriesKey ->
             SeriesIssueGroupKey(sourceType, "$libraryId::$seriesKey")
         }

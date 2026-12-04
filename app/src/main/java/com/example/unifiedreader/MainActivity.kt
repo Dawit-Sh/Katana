@@ -22,6 +22,9 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var bookDescriptions: BookDescriptionRepository
 
+    @Inject
+    lateinit var deskLibrary: KatanaDeskLibrarySync
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AppStartupLog.mark("activity.onCreate")
         val splashScreen = installSplashScreen()
@@ -51,6 +54,17 @@ class MainActivity : FragmentActivity() {
             }
         }
         AppStartupLog.mark("activity.setContent")
+    }
+
+    // The desk's live changes follow Katana on screen: they stop in the background, and coming back looks again.
+    override fun onStart() {
+        super.onStart()
+        deskLibrary.onForegroundChanged(onScreen = true)
+    }
+
+    override fun onStop() {
+        deskLibrary.onForegroundChanged(onScreen = false)
+        super.onStop()
     }
 
     // Follows a change to the 24-hour clock setting made while Katana was in the background.

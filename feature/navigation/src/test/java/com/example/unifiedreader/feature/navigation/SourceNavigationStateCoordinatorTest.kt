@@ -70,6 +70,7 @@ class SourceNavigationStateCoordinatorTest {
                 SourceType.GRIMMORY,
                 SourceType.STUMP,
                 SourceType.LOCAL,
+                SourceType.KATANA_DESK,
             ),
             selection?.sourceOrder,
         )
@@ -89,6 +90,7 @@ class SourceNavigationStateCoordinatorTest {
                 SourceType.KAVITA,
                 SourceType.STUMP,
                 SourceType.GRIMMORY,
+                SourceType.KATANA_DESK,
             ),
         )
 
@@ -98,6 +100,7 @@ class SourceNavigationStateCoordinatorTest {
                 SourceType.KAVITA,
                 SourceType.STUMP,
                 SourceType.GRIMMORY,
+                SourceType.KATANA_DESK,
             ),
             preferencesStore.preferencesFlow.value.sourceOrder,
         )

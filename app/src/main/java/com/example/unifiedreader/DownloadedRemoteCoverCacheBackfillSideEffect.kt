@@ -255,6 +255,8 @@ class DownloadedRemoteCoverCacheBackfiller @Inject constructor(
                 session = grimmoryCredentialStore.activeSessionFor(this),
             ),
         )
+        // The desk makes every book's cover itself, sized and versioned (coverV): nothing to take from the file.
+        SourceType.KATANA_DESK,
         SourceType.LOCAL -> null
     }
 }

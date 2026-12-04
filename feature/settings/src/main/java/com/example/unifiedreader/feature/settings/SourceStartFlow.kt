@@ -437,6 +437,7 @@ private fun SourceType.startChoiceLine(): String = when (this) {
     SourceType.STUMP -> "Comics, manga and books from a Stump server"
     SourceType.GRIMMORY -> "Books from a Grimmory server"
     SourceType.LOCAL -> "Import EPUB, PDF, DjVu, CBZ, CBR, MOBI, AZW, AZW3 or FB2 files"
+    SourceType.KATANA_DESK -> "Every book on your PC's Katana Desk, at home or away"
 }
 
 private const val KATANA_DESK_START_LINE = "Your PC on this Wi-Fi: type the code it shows, and the book you read there comes here"

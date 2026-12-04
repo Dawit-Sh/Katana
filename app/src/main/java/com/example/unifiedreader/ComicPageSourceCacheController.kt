@@ -164,7 +164,7 @@ class CompositeComicPageSource(
         when (sourceType) {
             SourceType.KAVITA -> kavitaPageSource.clear()
             SourceType.STUMP -> stumpPageSource.clear()
-            SourceType.LOCAL, SourceType.GRIMMORY -> Unit
+            SourceType.LOCAL, SourceType.GRIMMORY, SourceType.KATANA_DESK -> Unit
         }
     }
 

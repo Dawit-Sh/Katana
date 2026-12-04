@@ -29,7 +29,17 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** Katana Desk's answer to hello. Only Katana Desk answers `"app": "katana-desk"` with its own id. */
-internal data class KatanaDeskHello(val deskId: String, val name: String, val protocol: Int, val pairing: Boolean)
+internal data class KatanaDeskHello(
+    val deskId: String,
+    val name: String,
+    val protocol: Int,
+    val pairing: Boolean,
+    /** What a protocol-2 desk serves beyond the books brought here ("library", "covers", "changes"...). */
+    val features: Set<String> = emptySet(),
+    /** The desk's addresses on its home network and on Tailscale, bare hosts ("192.168.1.20", "100.64.0.7"). */
+    val homeAddresses: List<String> = emptyList(),
+    val tailscaleAddresses: List<String> = emptyList(),
+)
 
 /** [body] read as Katana Desk's hello; null for any other answer (another program on the port, a web page). */
 internal fun parseKatanaDeskHello(body: String): KatanaDeskHello? = runCatching {
@@ -44,9 +54,15 @@ internal fun parseKatanaDeskHello(body: String): KatanaDeskHello? = runCatching 
             name = json.optString("name").trim().ifEmpty { KATANA_DESK_NAME },
             protocol = protocol,
             pairing = json.optBoolean("pairing", false),
+            features = json.optJSONArray("features").strings().toSet(),
+            homeAddresses = json.optJSONObject("addresses")?.optJSONArray("home").strings(),
+            tailscaleAddresses = json.optJSONObject("addresses")?.optJSONArray("tailscale").strings(),
         )
     }
 }.getOrNull()
+
+private fun org.json.JSONArray?.strings(): List<String> =
+    if (this == null) emptyList() else (0 until length()).mapNotNull { index -> optString(index).trim().takeIf(String::isNotEmpty) }
 
 /** The four numbers of [address]'s IPv4 host ("192.168.1.20:47615"), or null for a name or IPv6. */
 internal fun ipv4Of(address: String): IntArray? {

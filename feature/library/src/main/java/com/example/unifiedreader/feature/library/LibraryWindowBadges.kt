@@ -169,5 +169,6 @@ private fun SourceType.seriesContainerIdOrNull(): ((String) -> String)? = when (
     SourceType.KAVITA -> ::kavitaSeriesContainerId
     SourceType.STUMP -> ::stumpSeriesContainerId
     SourceType.GRIMMORY,
-    SourceType.LOCAL -> null
+    SourceType.LOCAL,
+    SourceType.KATANA_DESK -> null
 }

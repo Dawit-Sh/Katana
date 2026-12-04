@@ -295,7 +295,9 @@ private fun SourceType.localJournalWriteSyncState(): SyncState = when (this) {
     SourceType.KAVITA,
     SourceType.GRIMMORY -> SyncState.DIRTY
     SourceType.STUMP,
-    SourceType.LOCAL -> SyncState.CLEAN
+    SourceType.LOCAL,
+    // No journal pusher for the desk: its reading time goes with the peer link (KatanaDeskReadingTime).
+    SourceType.KATANA_DESK -> SyncState.CLEAN
 }
 
 internal fun buildJournalEvent(

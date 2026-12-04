@@ -27,6 +27,7 @@ class RemoteAwareJournalReadingSessionRecorder @Inject constructor(
         SourceType.GRIMMORY -> SyncState.DIRTY
         SourceType.KAVITA -> SyncState.CLEAN
         SourceType.STUMP,
+        SourceType.KATANA_DESK,
         SourceType.LOCAL -> SyncState.CLEAN
     }
 }

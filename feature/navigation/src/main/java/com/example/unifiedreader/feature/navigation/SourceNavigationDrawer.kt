@@ -347,4 +347,5 @@ fun SourceType.navigationIcon(): ImageVector = when (this) {
     SourceType.STUMP -> AppIcons.MenuBook
     SourceType.GRIMMORY -> AppIcons.Cloud
     SourceType.LOCAL -> AppIcons.Folder
+    SourceType.KATANA_DESK -> AppIcons.Computer
 }

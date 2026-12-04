@@ -56,7 +56,8 @@ class AppPagedWindowBadgeResolver @Inject constructor(
             SourceType.KAVITA -> deriveKavitaSeriesGrouping(memberItems).issuesBySeriesKey
             SourceType.STUMP -> deriveStumpSeriesGrouping(memberItems).issuesBySeriesKey
             SourceType.GRIMMORY,
-            SourceType.LOCAL -> emptyMap()
+            SourceType.LOCAL,
+            SourceType.KATANA_DESK -> emptyMap()
         }
         val windowItems = (rootItems + memberItems).distinctBy(ReadableItem::id)
         // Progress summaries from the reader-session store's raw progress — the same pre-hydration

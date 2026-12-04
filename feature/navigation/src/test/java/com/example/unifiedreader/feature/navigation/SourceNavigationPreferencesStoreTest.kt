@@ -44,6 +44,7 @@ class SourceNavigationPreferencesStoreTest {
                 SourceType.KAVITA,
                 SourceType.STUMP,
                 SourceType.GRIMMORY,
+                SourceType.KATANA_DESK,
             ),
         )
 
@@ -53,6 +54,7 @@ class SourceNavigationPreferencesStoreTest {
                 SourceType.KAVITA,
                 SourceType.STUMP,
                 SourceType.GRIMMORY,
+                SourceType.KATANA_DESK,
             ),
             fixture.store.preferencesFlow.first {
                 it.sourceOrder.first() == SourceType.LOCAL
@@ -64,6 +66,7 @@ class SourceNavigationPreferencesStoreTest {
                 SourceType.KAVITA,
                 SourceType.STUMP,
                 SourceType.GRIMMORY,
+                SourceType.KATANA_DESK,
             ),
             SourceNavigationPreferencesStoreTestAccess.loadStartupPreferences(
                 startupPreferences = fixture.startupPreferences,
@@ -89,6 +92,7 @@ class SourceNavigationPreferencesStoreTest {
                 SourceType.KAVITA,
                 SourceType.STUMP,
                 SourceType.GRIMMORY,
+                SourceType.KATANA_DESK,
             ),
             SourceNavigationPreferencesStoreTestAccess.loadStartupPreferences(
                 startupPreferences = startupPreferences,

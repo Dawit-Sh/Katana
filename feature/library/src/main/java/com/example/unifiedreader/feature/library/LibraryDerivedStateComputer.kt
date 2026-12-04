@@ -277,7 +277,8 @@ class LibraryDerivedStateComputer @Inject constructor() {
             )
 
             SourceType.GRIMMORY,
-            SourceType.LOCAL -> emptyMap()
+            SourceType.LOCAL,
+            SourceType.KATANA_DESK -> emptyMap()
         }
         if (rootSeriesProgressByItemId.isEmpty()) return input.progressByItemId
         return input.progressByItemId + rootSeriesProgressByItemId
@@ -336,7 +337,8 @@ private fun buildDisplayRatingByItemId(
         )
 
         SourceType.GRIMMORY,
-        SourceType.LOCAL -> Unit
+        SourceType.LOCAL,
+        SourceType.KATANA_DESK -> Unit
     }
 }
 
@@ -423,7 +425,8 @@ internal val LibraryDerivedStateInput.isSeriesBrowseActive: Boolean
         SourceType.KAVITA -> selectedKavitaSeriesKey != null
         SourceType.STUMP -> selectedStumpSeriesKey != null
         SourceType.GRIMMORY,
-        SourceType.LOCAL -> false
+        SourceType.LOCAL,
+        SourceType.KATANA_DESK -> false
     }
 
 private fun buildLibraryBrowseContextKey(
@@ -441,6 +444,7 @@ private fun buildLibraryBrowseContextKey(
 
     SourceType.GRIMMORY -> "grimmory:root:${libraryBrowseStateKeySuffix(input)}"
     SourceType.LOCAL -> "local:root:${libraryBrowseStateKeySuffix(input)}"
+    SourceType.KATANA_DESK -> "katana_desk:root:${libraryBrowseStateKeySuffix(input)}"
 }
 
 private fun libraryBrowseStateKeySuffix(
@@ -517,7 +521,8 @@ private fun lastReadAtEpochMillisByItemId(
         )
 
         SourceType.GRIMMORY,
-        SourceType.LOCAL -> emptyMap()
+        SourceType.LOCAL,
+        SourceType.KATANA_DESK -> emptyMap()
     }
     return itemLastReadAt + rootSeriesLastReadAt
 }

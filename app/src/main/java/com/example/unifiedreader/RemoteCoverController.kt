@@ -36,11 +36,14 @@ class RemoteCoverController @Inject constructor(
     private val visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry,
     private val appDispatchers: AppDispatchers = AppDispatchers(),
     @ApplicationScope applicationScope: CoroutineScope,
+    // Null where the desk's library isn't wired (tests that build the controller by hand).
+    katanaDeskCoverRepository: KatanaDeskCoverDataSource? = null,
 ) {
-    private val coverDataSources = listOf<RemoteCoverDataSource>(
+    private val coverDataSources = listOfNotNull<RemoteCoverDataSource>(
         kavitaCoverRepository,
         stumpCoverRepository,
         grimmoryCoverRepository,
+        katanaDeskCoverRepository,
     ).associateBy(RemoteCoverDataSource::sourceType)
     private val sourceTypeByItemId = mutableMapOf<String, SourceType>()
     private val pendingCoverKeys = mutableSetOf<RemoteCoverRequestKey>()
@@ -413,6 +416,8 @@ class RemoteCoverController @Inject constructor(
                 session = grimmoryCredentialStore.activeSessionFor(item),
             ),
         )
+        // The desk's covers need its pass, which a plain image link can't carry: only its repository fetches them.
+        SourceType.KATANA_DESK,
         SourceType.LOCAL -> null
     }
 }
@@ -432,4 +437,5 @@ private fun defaultOnlineCoverConnectivityPolicy(): RemoteSourceConnectivityPoli
         markReachable(SourceType.KAVITA)
         markReachable(SourceType.STUMP)
         markReachable(SourceType.GRIMMORY)
+        markReachable(SourceType.KATANA_DESK)
     }

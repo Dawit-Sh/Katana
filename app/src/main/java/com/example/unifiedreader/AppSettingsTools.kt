@@ -176,7 +176,8 @@ class AppSettingsToolsViewModel @Inject constructor(
             SourceType.GRIMMORY -> grimmoryCredentialStore
             SourceType.KAVITA -> kavitaCredentialStore
             SourceType.STUMP -> stumpCredentialStore
-            SourceType.LOCAL -> return
+            // The desk is forgotten in its own row (Settings' Katana Desk), which takes its library with it.
+            SourceType.LOCAL, SourceType.KATANA_DESK -> return
         }
         viewModelScope.launch { runSuspendCatching { store.clear() } }
     }

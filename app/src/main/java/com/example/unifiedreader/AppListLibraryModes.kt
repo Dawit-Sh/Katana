@@ -165,7 +165,8 @@ private fun ReadableItem.seriesContainerId(): String? = when (sourceType) {
     SourceType.KAVITA -> kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)
     SourceType.STUMP -> stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)
     SourceType.GRIMMORY,
-    SourceType.LOCAL -> null
+    SourceType.LOCAL,
+    SourceType.KATANA_DESK -> null
 }
 
 /** What Done in the adding mode changes: the books to put in the list, and those to take out. */

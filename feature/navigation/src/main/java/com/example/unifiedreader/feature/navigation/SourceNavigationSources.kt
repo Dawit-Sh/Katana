@@ -55,7 +55,7 @@ fun navigationSourceCounts(items: List<ReadableItem>, loadedSources: Set<SourceT
         when (source) {
             SourceType.KAVITA -> deriveKavitaSeriesGrouping(sourceItems).rootItems.size
             SourceType.STUMP -> deriveStumpSeriesGrouping(sourceItems).rootItems.size
-            SourceType.GRIMMORY, SourceType.LOCAL -> sourceItems.size
+            SourceType.GRIMMORY, SourceType.LOCAL, SourceType.KATANA_DESK -> sourceItems.size
         }
     }
 }

@@ -39,7 +39,8 @@ fun deriveGridRootsWithMembers(
     SourceType.KAVITA -> deriveKavitaSeriesGrouping(sourceItems).toGridRoots()
     SourceType.STUMP -> deriveStumpSeriesGrouping(sourceItems).toGridRoots()
     SourceType.GRIMMORY,
-    SourceType.LOCAL -> sourceItems.map { item -> LibraryGridRoot(item, listOf(item.id)) }
+    SourceType.LOCAL,
+    SourceType.KATANA_DESK -> sourceItems.map { item -> LibraryGridRoot(item, listOf(item.id)) }
 }
 
 private fun LibrarySeriesGrouping.toGridRoots(): List<LibraryGridRoot> = rootItems.map { root ->

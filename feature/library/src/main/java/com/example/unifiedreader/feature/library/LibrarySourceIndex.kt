@@ -36,7 +36,8 @@ internal data class LibrarySourceIndex(
         }
 
         SourceType.GRIMMORY,
-        SourceType.LOCAL -> rootItemsBySource[selectedSource].orEmpty()
+        SourceType.LOCAL,
+        SourceType.KATANA_DESK -> rootItemsBySource[selectedSource].orEmpty()
     }.orEmpty()
 
     fun selectedSourceLibraryTitlesById(
@@ -74,7 +75,8 @@ internal data class LibrarySourceIndex(
         SourceType.KAVITA -> kavitaIssuesBySeriesKey
         SourceType.STUMP -> stumpIssuesBySeriesKey
         SourceType.GRIMMORY,
-        SourceType.LOCAL -> emptyMap()
+        SourceType.LOCAL,
+        SourceType.KATANA_DESK -> emptyMap()
     }
 
     companion object {
@@ -97,6 +99,7 @@ internal data class LibrarySourceIndex(
                 SourceType.STUMP to stumpGrouping.rootItems,
                 SourceType.GRIMMORY to rawItemsBySource[SourceType.GRIMMORY].orEmpty(),
                 SourceType.LOCAL to rawItemsBySource[SourceType.LOCAL].orEmpty(),
+                SourceType.KATANA_DESK to rawItemsBySource[SourceType.KATANA_DESK].orEmpty(),
             )
             return LibrarySourceIndex(
                 librariesBySource = librariesBySource,

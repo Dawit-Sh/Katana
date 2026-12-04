@@ -495,6 +495,8 @@ object AppModule {
         stumpCredentialStore: StumpCredentialStore,
         grimmoryApiFactory: GrimmoryApiFactory,
         grimmoryCredentialStore: GrimmoryCredentialStore,
+        httpClient: HttpClient,
+        katanaDeskSessionStore: KatanaDeskSessionStore,
     ): List<@JvmSuppressWildcards RemoteSourceHealthCheck> = listOf(
         KavitaRemoteSourceHealthCheck(
             kavitaApiFactory = kavitaApiFactory,
@@ -507,6 +509,10 @@ object AppModule {
         GrimmoryRemoteSourceHealthCheck(
             grimmoryApiFactory = grimmoryApiFactory,
             grimmoryCredentialStore = grimmoryCredentialStore,
+        ),
+        KatanaDeskRemoteSourceHealthCheck(
+            httpClient = httpClient,
+            sessionStore = katanaDeskSessionStore,
         ),
     )
 
@@ -530,14 +536,30 @@ object AppModule {
     ): GrimmoryContentDataSource = repository
 
     @Provides
+    @Singleton
+    fun provideKatanaDeskContentRepository(
+        @ApplicationContext context: Context,
+        httpClient: HttpClient,
+        katanaDeskSessionStore: KatanaDeskSessionStore,
+        cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
+    ): KatanaDeskContentRepository = KatanaDeskContentRepository(
+        context = context.applicationContext,
+        httpClient = httpClient,
+        sessionStore = katanaDeskSessionStore,
+        cacheInvalidationDispatcher = cacheInvalidationDispatcher,
+    )
+
+    @Provides
     fun provideRemoteItemDownloadDataSources(
         grimmoryContentRepository: GrimmoryContentRepository,
         kavitaContentRepository: KavitaContentRepository,
         stumpContentRepository: StumpContentRepository,
+        katanaDeskContentRepository: KatanaDeskContentRepository,
     ): List<@JvmSuppressWildcards RemoteItemDownloadDataSource> = listOf(
         grimmoryContentRepository,
         kavitaContentRepository,
         stumpContentRepository,
+        katanaDeskContentRepository,
     )
 
     @Provides
@@ -561,6 +583,18 @@ object AppModule {
     ): GrimmoryCoverDataSource = GrimmoryCoverRepository(
         grimmoryApiFactory = grimmoryApiFactory,
         grimmoryCredentialStore = grimmoryCredentialStore,
+        coverCacheResolver = coverCacheResolver,
+    )
+
+    @Provides
+    @Singleton
+    fun provideKatanaDeskCoverRepository(
+        httpClient: HttpClient,
+        katanaDeskSessionStore: KatanaDeskSessionStore,
+        coverCacheResolver: RemoteCoverCacheResolver,
+    ): KatanaDeskCoverDataSource = KatanaDeskCoverRepository(
+        httpClient = httpClient,
+        sessionStore = katanaDeskSessionStore,
         coverCacheResolver = coverCacheResolver,
     )
 
@@ -615,14 +649,30 @@ object AppModule {
     )
 
     @Provides
+    @Singleton
+    fun provideKatanaDeskProgressSync(
+        httpClient: HttpClient,
+        katanaDeskSessionStore: KatanaDeskSessionStore,
+        readerSessionStore: ReaderSessionStore,
+        readStatusStore: ReadStatusStore,
+    ): KatanaDeskProgressSync = KatanaDeskProgressSync(
+        httpClient = httpClient,
+        sessionStore = katanaDeskSessionStore,
+        readerSessionStore = readerSessionStore,
+        readStatusStore = readStatusStore,
+    )
+
+    @Provides
     fun provideSourceProgressSyncs(
         kavitaProgressSyncService: KavitaProgressSyncService,
         stumpProgressSyncService: StumpProgressSyncService,
         grimmoryProgressSyncService: GrimmoryProgressSyncService,
+        katanaDeskProgressSync: KatanaDeskProgressSync,
     ): List<@JvmSuppressWildcards SourceProgressSync> = listOf(
         kavitaProgressSyncService,
         stumpProgressSyncService,
         grimmoryProgressSyncService,
+        katanaDeskProgressSync,
     )
 
     @Provides

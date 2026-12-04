@@ -193,6 +193,8 @@ private fun String.isKnownServerAssetPath(
         matches(Regex(""".*/(media|series)/[^/]+/thumbnail$"""))
     SourceType.GRIMMORY ->
         matches(Regex(""".*/api/v1/media/book/[^/]+/thumbnail$"""))
+    SourceType.KATANA_DESK ->
+        matches(Regex(""".*/katana-sync/v1/books/[^/]+/cover$"""))
     SourceType.LOCAL -> false
 }
 

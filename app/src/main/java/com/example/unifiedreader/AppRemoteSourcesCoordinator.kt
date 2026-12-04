@@ -8,6 +8,8 @@ class AppRemoteSourcesCoordinator @Inject constructor(
     private val kavitaController: AppKavitaRemoteSourceController,
     private val stumpController: AppStumpRemoteSourceController,
     private val grimmoryController: AppGrimmoryRemoteSourceController,
+    // Null where the desk's library isn't wired (tests that build the coordinator by hand).
+    private val katanaDeskController: AppKatanaDeskRemoteSourceController? = null,
 ) {
     fun initialize(
         updateState: AppUiStateUpdater,
@@ -15,6 +17,7 @@ class AppRemoteSourcesCoordinator @Inject constructor(
         kavitaController.initialize(updateState)
         stumpController.initialize(updateState)
         grimmoryController.initialize(updateState)
+        katanaDeskController?.initialize(updateState)
     }
 
     fun onKavitaDisplayNameChanged(
@@ -164,6 +167,7 @@ class AppRemoteSourcesCoordinator @Inject constructor(
             SourceType.KAVITA -> kavitaController.fastRefresh(stateProvider, updateState, scope, preserveLibraryContext = true)
             SourceType.STUMP -> stumpController.refresh(stateProvider, updateState, scope, inPlace = true)
             SourceType.GRIMMORY -> grimmoryController.refresh(stateProvider, updateState, scope, inPlace = true)
+            SourceType.KATANA_DESK -> katanaDeskController?.refresh(stateProvider, updateState, scope, inPlace = true)
             SourceType.LOCAL -> Unit
         }
     }
@@ -176,6 +180,7 @@ class AppRemoteSourcesCoordinator @Inject constructor(
         kavitaController.observeStoredSession(scope, stateProvider, updateState)
         stumpController.observeStoredSession(scope, stateProvider, updateState)
         grimmoryController.observeStoredSession(scope, stateProvider, updateState)
+        katanaDeskController?.observeStoredSession(scope, stateProvider, updateState)
     }
 
     fun refreshKavitaLibrary(

@@ -154,7 +154,8 @@ private fun NextInSeriesShelfItem.seriesGroupKey(
     SourceType.KAVITA -> item.kavitaSeriesGroupKey()
     SourceType.STUMP -> item.stumpSeriesGroupKey()
     SourceType.GRIMMORY,
-    SourceType.LOCAL -> item.localSeriesGroupKey()
+    SourceType.LOCAL,
+    SourceType.KATANA_DESK -> item.localSeriesGroupKey()
 }
 
 private fun ReadableItem.localSeriesGroupKey(): String? {

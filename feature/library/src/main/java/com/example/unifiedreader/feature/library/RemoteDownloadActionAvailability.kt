@@ -82,7 +82,8 @@ private fun buildActiveDownloadingItemIds(
 }
 
 fun ReadableItem.supportsOfflineDownload(): Boolean = when (sourceType) {
-    SourceType.GRIMMORY -> format in AppReadableFormats
+    SourceType.GRIMMORY,
+    SourceType.KATANA_DESK -> format in AppReadableFormats
     SourceType.KAVITA -> format in AppReadableFormats || isKavitaSeriesContainer()
     SourceType.STUMP -> format in ComicReaderFormats || isStumpSeriesContainer()
     SourceType.LOCAL -> false

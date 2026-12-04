@@ -86,7 +86,8 @@ class AppLibraryStateAssembler @Inject constructor(
                 SourceType.KAVITA -> item.kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)
                 SourceType.STUMP -> item.stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)
                 SourceType.GRIMMORY,
-                SourceType.LOCAL -> null
+                SourceType.LOCAL,
+                SourceType.KATANA_DESK -> null
             }?.let(::add)
         }
     }
@@ -195,6 +196,7 @@ class AppLibraryStateAssembler @Inject constructor(
                     add(SourceType.KAVITA)
                     add(SourceType.STUMP)
                     add(SourceType.GRIMMORY)
+                    add(SourceType.KATANA_DESK)
                 }
                 if (isLocalCatalogHydrated) {
                     add(SourceType.LOCAL)

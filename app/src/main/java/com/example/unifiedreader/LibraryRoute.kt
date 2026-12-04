@@ -406,6 +406,7 @@ private fun AppUiState.hasStoredSessionFor(source: SourceType): Boolean = when (
     SourceType.KAVITA -> kavitaConnection.hasStoredSession
     SourceType.STUMP -> stumpConnection.hasStoredSession
     SourceType.GRIMMORY -> grimmoryConnection.hasStoredSession
+    SourceType.KATANA_DESK -> katanaDeskConnection.hasStoredSession
 }
 
 /** Which library screen is up. Each level of depth is one thing opened from the level above. */
@@ -430,7 +431,8 @@ internal fun libraryScreenKey(
             SourceType.KAVITA -> uiState.selectedKavitaSeriesKey
             SourceType.STUMP -> uiState.selectedStumpSeriesKey
             SourceType.GRIMMORY,
-            SourceType.LOCAL -> null
+            SourceType.LOCAL,
+            SourceType.KATANA_DESK -> null
         },
         shelves = shelvesOpen,
     )

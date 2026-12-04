@@ -44,8 +44,9 @@ class BookDescriptionRepository internal constructor(
             when (sourceType) {
                 SourceType.GRIMMORY -> grimmory
                 SourceType.KAVITA -> kavita
-                // Stump sends summaries with its books, and local files carry their own.
+                // Stump sends summaries with its books, and local files carry their own (so do the desk's, once opened).
                 SourceType.STUMP,
+                SourceType.KATANA_DESK,
                 SourceType.LOCAL -> null
             }
         },

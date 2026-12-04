@@ -5,6 +5,7 @@ fun SourceType.displayName(): String = when (this) {
     SourceType.STUMP -> "Stump"
     SourceType.GRIMMORY -> "Grimmory"
     SourceType.LOCAL -> "Local"
+    SourceType.KATANA_DESK -> "Katana Desk"
 }
 
 /**

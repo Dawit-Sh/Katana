@@ -9,6 +9,7 @@ internal fun AppUiState.remoteConnection(sourceType: SourceType): RemoteSourceCo
     SourceType.KAVITA -> kavitaConnection
     SourceType.STUMP -> stumpConnection
     SourceType.GRIMMORY -> grimmoryConnection
+    SourceType.KATANA_DESK -> katanaDeskConnection
     SourceType.LOCAL -> null
 }
 

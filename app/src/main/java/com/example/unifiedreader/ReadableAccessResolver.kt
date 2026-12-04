@@ -46,5 +46,7 @@ private fun ReadableItem.canOpenRemoteStream(): Boolean = when (sourceType) {
     SourceType.GRIMMORY -> format.isBookReaderFormat()
     SourceType.KAVITA,
     SourceType.STUMP -> format.isComicReaderFormat()
+    // Downloaded whole before it opens (PrepareRemoteFile), for now; the desk's /pages and stream come next.
+    SourceType.KATANA_DESK -> false
     SourceType.LOCAL -> true
 }

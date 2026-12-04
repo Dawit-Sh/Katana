@@ -44,7 +44,12 @@ internal fun rememberSettingsTools(
     val look by tools.newBookLook.collectAsStateWithLifecycle()
     val storage by tools.storage.collectAsStateWithLifecycle()
     // Measured when Settings opens, and again once covers have cleared or the Downloads sheet closes.
-    val clearingCovers = listOf(uiState.kavitaConnection, uiState.grimmoryConnection, uiState.stumpConnection)
+    val clearingCovers = listOf(
+        uiState.kavitaConnection,
+        uiState.grimmoryConnection,
+        uiState.stumpConnection,
+        uiState.katanaDeskConnection,
+    )
         .any { connection -> connection.coverPreload.isClearingCache }
     LaunchedEffect(tools, clearingCovers, viewModel.isDownloadsSheetVisible) {
         if (!clearingCovers && !viewModel.isDownloadsSheetVisible) tools.refresh(withCovers = true)

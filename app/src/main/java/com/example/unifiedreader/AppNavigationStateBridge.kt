@@ -27,6 +27,7 @@ internal val AppUiState.serverSessions: Map<SourceType, Boolean?>
         SourceType.KAVITA to kavitaConnection.hasStoredSession.takeIf { kavitaConnection.isSessionKnown },
         SourceType.STUMP to stumpConnection.hasStoredSession.takeIf { stumpConnection.isSessionKnown },
         SourceType.GRIMMORY to grimmoryConnection.hasStoredSession.takeIf { grimmoryConnection.isSessionKnown },
+        SourceType.KATANA_DESK to katanaDeskConnection.hasStoredSession.takeIf { katanaDeskConnection.isSessionKnown },
     )
 
 /** The servers the rail and the drawer list (see [navigationConnectedServers]). */

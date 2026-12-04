@@ -117,6 +117,8 @@ data class AppUiState(
     val kavitaConnection: RemoteSourceConnectionUiState = RemoteSourceConnectionUiState(SourceType.KAVITA),
     val stumpConnection: RemoteSourceConnectionUiState = RemoteSourceConnectionUiState(SourceType.STUMP),
     val grimmoryConnection: RemoteSourceConnectionUiState = RemoteSourceConnectionUiState(SourceType.GRIMMORY),
+    // The desk's whole library; paired in Settings' Katana Desk row, so it has no sign-in form of its own.
+    val katanaDeskConnection: RemoteSourceConnectionUiState = RemoteSourceConnectionUiState(SourceType.KATANA_DESK),
     val selectedKavitaSeriesKey: String? = null,
     val selectedStumpSeriesKey: String? = null,
     val sourceItems: List<ReadableItem> = emptyList(),
@@ -180,7 +182,8 @@ data class AppUiState(
             SourceType.KAVITA -> selectedKavitaSeriesKey != null
             SourceType.STUMP -> selectedStumpSeriesKey != null
             SourceType.GRIMMORY,
-            SourceType.LOCAL -> false
+            SourceType.LOCAL,
+            SourceType.KATANA_DESK -> false
         }
 
     val selectedItem: ReadableItem?
@@ -207,7 +210,8 @@ data class AppUiState(
             SourceType.KAVITA -> selectedKavitaSeriesTitle
             SourceType.STUMP -> selectedStumpSeriesTitle
             SourceType.GRIMMORY,
-            SourceType.LOCAL -> null
+            SourceType.LOCAL,
+            SourceType.KATANA_DESK -> null
         }
 
     val selectedLibraryContextTitle: String?
@@ -343,7 +347,8 @@ internal fun List<ReadableItem>.computeRemoteItemLocalAvailabilityScopeIds(
             SourceType.KAVITA -> item.kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)
             SourceType.STUMP -> item.stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)
             SourceType.GRIMMORY,
-            SourceType.LOCAL -> null
+            SourceType.LOCAL,
+            SourceType.KATANA_DESK -> null
         }?.let(::add)
     }
 }

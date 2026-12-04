@@ -104,6 +104,17 @@ fun availableLibraryFilterPanels(
         LibraryFilterPanel.Series,
         LibraryFilterPanel.Pages,
     )
+
+    // Katana Desk lists each file's title, author, format, library and folder (kept as the book's tag).
+    SourceType.KATANA_DESK -> listOf(
+        LibraryFilterPanel.Library,
+        LibraryFilterPanel.ReadingStatus,
+        LibraryFilterPanel.Format,
+        LibraryFilterPanel.Location,
+        LibraryFilterPanel.Tag,
+        LibraryFilterPanel.Author,
+        LibraryFilterPanel.Pages,
+    )
 }
 
 fun defaultVisibleLibraryFilterPanels(

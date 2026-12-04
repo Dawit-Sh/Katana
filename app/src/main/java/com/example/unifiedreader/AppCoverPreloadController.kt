@@ -272,6 +272,9 @@ class AppCoverPreloadController @Inject constructor(
                 SourceType.GRIMMORY -> state.copy(
                     grimmoryConnection = state.grimmoryConnection.copy(coverPreload = preloadState()),
                 )
+                SourceType.KATANA_DESK -> state.copy(
+                    katanaDeskConnection = state.katanaDeskConnection.copy(coverPreload = preloadState()),
+                )
                 SourceType.LOCAL -> state
             }
         }

@@ -72,6 +72,8 @@ class AppHighlightSyncCoordinator @Inject constructor(
     private val localCopies: GrimmoryLocalCopies,
     private val reconnect: RemoteSourceConnectivityStartupCoordinator,
     private val desk: KatanaDeskSync,
+    // The desk's whole library, beside the books started on the PC that [desk] brings into Local.
+    private val deskLibrary: KatanaDeskLibrarySync,
     // Reading statuses start with the marks: reading here moving them on, and Grimmory's going up.
     private val readStatusUpdates: ReadStatusAutoUpdates,
     private val grimmoryReadStatuses: GrimmoryReadStatusSync,
@@ -85,6 +87,7 @@ class AppHighlightSyncCoordinator @Inject constructor(
         if (!started.compareAndSet(false, true)) return
         localCopies.start()
         desk.start()
+        deskLibrary.start()
         // A book on Katana Desk that opens here gets the desk's newest place and marks first, as Grimmory's does.
         scope.launch {
             var before = emptySet<String>()

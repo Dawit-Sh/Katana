@@ -277,6 +277,7 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
         SourceType.KAVITA -> kavitaConnection
         SourceType.STUMP -> stumpConnection
         SourceType.GRIMMORY -> grimmoryConnection
+        SourceType.KATANA_DESK -> katanaDeskConnection
         SourceType.LOCAL -> error("The device's own files have no server connection.")
     }
 
@@ -284,6 +285,7 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
         SourceType.KAVITA -> copy(kavitaConnection = connection)
         SourceType.STUMP -> copy(stumpConnection = connection)
         SourceType.GRIMMORY -> copy(grimmoryConnection = connection)
+        SourceType.KATANA_DESK -> copy(katanaDeskConnection = connection)
         SourceType.LOCAL -> this
     }
 

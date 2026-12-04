@@ -13,3 +13,5 @@ const val STUMP_LEGACY_COVER_DIRECTORY_NAME = "stump-covers"
 
 const val GRIMMORY_COVER_DIRECTORY_NAME = "grimmory-covers"
 const val GRIMMORY_LEGACY_COVER_DIRECTORY_NAME = "grimmory-covers"
+
+const val KATANA_DESK_COVER_DIRECTORY_NAME = "katana-desk-covers"
