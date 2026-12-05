@@ -35,6 +35,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Katana Desk PDFs read from the PC as they are drawn (KatanaDeskStreamProvider): only this app opens them. -->
+        <provider
+            android:name=".KatanaDeskStreamProvider"
+            android:authorities="${applicationId}.katanadesk"
+            android:exported="false" />
     </application>
 
 </manifest>

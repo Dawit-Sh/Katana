@@ -17,9 +17,12 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.head
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -209,6 +212,73 @@ internal class KatanaDeskApi(
         return response.body<ByteArray>()
     }
 
+    /** The length and version (ETag) of [bookId]'s file, for reading it by range. */
+    suspend fun contentInfo(token: String, bookId: String): KatanaDeskContentInfo {
+        val response = http.head("$base$KATANA_DESK_CONTENT_PATH_PREFIX$bookId/content") {
+            bearerAuth(token)
+            header(KATANA_DESK_STREAM_HEADER, "1")
+            // The file's own length, not a compressed answer's.
+            header(HttpHeaders.AcceptEncoding, "identity")
+        }
+        response.answerStatus("say how big the book is")
+        val length = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+            ?: error("Katana Desk didn't say how big the book is.")
+        return KatanaDeskContentInfo(length = length, version = response.headers[HttpHeaders.ETag])
+    }
+
+    /** Bytes [from] to [toInclusive] of [bookId]'s file: all of them, or an IOException when fewer came. */
+    suspend fun contentRange(token: String, bookId: String, from: Long, toInclusive: Long): ByteArray {
+        val response = http.get("$base$KATANA_DESK_CONTENT_PATH_PREFIX$bookId/content") {
+            bearerAuth(token)
+            header(KATANA_DESK_STREAM_HEADER, "1")
+            header(HttpHeaders.Range, "bytes=$from-$toInclusive")
+            // The bytes as they are in the file: a compressed part would come back another size.
+            header(HttpHeaders.AcceptEncoding, "identity")
+        }
+        response.answerStatus("send part of the book")
+        val range = response.headers[HttpHeaders.ContentRange]
+        // A whole file instead of the part (no range support) would be the wrong bytes at the wrong place.
+        if (response.status.value != HTTP_PARTIAL_CONTENT || range == null || !range.startsWith("bytes $from-")) {
+            error("Katana Desk didn't send part of the book (${response.status.value}).")
+        }
+        val bytes = response.body<ByteArray>()
+        if (bytes.size.toLong() != toInclusive - from + 1) {
+            throw java.io.IOException("Katana Desk sent ${bytes.size} bytes of ${toInclusive - from + 1}.")
+        }
+        return bytes
+    }
+
+    /** What [bookId]'s pages are, for a book read a page at a time (a comic, a DjVu book). */
+    suspend fun pages(token: String, bookId: String): KatanaDeskPages {
+        val response = http.get("$base$KATANA_DESK_PAGES_PATH_PREFIX$bookId/pages") {
+            bearerAuth(token)
+            header(KATANA_DESK_STREAM_HEADER, "1")
+            // The desk opens the archive to count its pages: a big one takes a few seconds.
+            timeout { socketTimeoutMillis = PAGES_WAIT_MILLIS }
+        }
+        return parseKatanaDeskPages(response.answer("list the book's pages"))
+    }
+
+    /**
+     * Page [pageIndex] (from 0) of [bookId]: a comic's page as it is in the archive, a DjVu page drawn [width] wide.
+     * The whole image, or an IOException when fewer bytes came than the desk said.
+     */
+    suspend fun page(token: String, bookId: String, pageIndex: Int, width: Int? = null): ByteArray {
+        val response = http.get("$base$KATANA_DESK_PAGES_PATH_PREFIX$bookId/pages/$pageIndex") {
+            bearerAuth(token)
+            header(KATANA_DESK_STREAM_HEADER, "1")
+            if (width != null) parameter("w", width)
+            timeout { socketTimeoutMillis = PAGES_WAIT_MILLIS }
+        }
+        response.answerStatus("send the page")
+        val bytes = response.body<ByteArray>()
+        val expected = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+        if (expected != null && bytes.size.toLong() != expected) {
+            throw java.io.IOException("Katana Desk sent ${bytes.size} bytes of the page's $expected.")
+        }
+        return bytes
+    }
+
     private suspend fun HttpResponse.answer(what: String): String {
         answerStatus(what)
         return bodyAsText()
@@ -222,7 +292,9 @@ internal class KatanaDeskApi(
 
     private companion object {
         const val HTTP_UNAUTHORIZED = 401
+        const val HTTP_PARTIAL_CONTENT = 206
         const val CHANGES_SLACK_MILLIS = 15_000L
+        const val PAGES_WAIT_MILLIS = 60_000L
     }
 }
 

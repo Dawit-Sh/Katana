@@ -550,6 +550,22 @@ object AppModule {
     )
 
     @Provides
+    @Singleton
+    fun provideKatanaDeskStreams(
+        @ApplicationContext context: Context,
+        httpClient: HttpClient,
+        katanaDeskSessionStore: KatanaDeskSessionStore,
+    ): KatanaDeskStreams = KatanaDeskStreams(
+        sessionStore = katanaDeskSessionStore,
+        features = { katanaDeskSessionStore.reach.value.features },
+        createApi = { baseUrl -> KatanaDeskApi(httpClient, baseUrl) },
+        // Blocks of the EPUBs and PDFs read by range, and the pages of comics and DjVu books, apart.
+        blocks = KatanaDeskFileCache(File(context.cacheDir, "katana-desk-stream"), maxBytes = KATANA_DESK_BLOCK_CACHE_BYTES),
+        pages = KatanaDeskFileCache(File(context.cacheDir, "katana-desk-pages"), maxBytes = KATANA_DESK_PAGE_CACHE_BYTES),
+        authority = katanaDeskStreamAuthority(context),
+    )
+
+    @Provides
     fun provideRemoteItemDownloadDataSources(
         grimmoryContentRepository: GrimmoryContentRepository,
         kavitaContentRepository: KavitaContentRepository,
@@ -820,18 +836,37 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideKatanaDeskPageSource(
+        katanaDeskStreams: KatanaDeskStreams,
+        katanaDeskSessionStore: KatanaDeskSessionStore,
+        remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
+        readerWorkCoordinator: ReaderWorkCoordinator,
+        @ApplicationScope applicationScope: CoroutineScope,
+        appDispatchers: AppDispatchers,
+    ): KatanaDeskPageSource = KatanaDeskPageSource(
+        streams = katanaDeskStreams,
+        sessionStore = katanaDeskSessionStore,
+        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
+        readerWorkCoordinator = readerWorkCoordinator,
+        scope = applicationScope + appDispatchers.io,
+    )
+
+    @Provides
+    @Singleton
     fun provideCompositeComicPageSource(
         localComicPageSource: LocalComicPageSource,
         downloadedRemoteComicPageSource: DownloadedRemoteComicPageSource,
         kavitaPageSource: KavitaPageSource,
         stumpPageSource: StumpPageSource,
         cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
+        katanaDeskPageSource: KatanaDeskPageSource,
     ): CompositeComicPageSource = CompositeComicPageSource(
         localComicPageSource = localComicPageSource,
         downloadedRemoteComicPageSource = downloadedRemoteComicPageSource,
         kavitaPageSource = kavitaPageSource,
         stumpPageSource = stumpPageSource,
         cacheInvalidationDispatcher = cacheInvalidationDispatcher,
+        katanaDeskPageSource = katanaDeskPageSource,
     )
 
     @Provides
@@ -887,6 +922,7 @@ object AppModule {
         annotationJumps: AnnotationJumps,
         localCopies: GrimmoryLocalCopies,
         katanaDesk: KatanaDeskConnection,
+        katanaDeskStreams: KatanaDeskStreams,
         @ApplicationScope applicationScope: CoroutineScope,
         appDispatchers: AppDispatchers,
     ): List<@JvmSuppressWildcards ReaderScreenFactory> = listOf(
@@ -916,6 +952,8 @@ object AppModule {
                     ?: remoteDownloadDataSources.firstOrNull { dataSource ->
                         dataSource.supports(item)
                     }?.storedDocumentUri(item)
+                    // A desk book not downloaded is read from the desk as it is shown.
+                    ?: katanaDeskStreams.streamUri(item)
                     ?: remoteDocumentReadCache.documentUriForReading(item)
             },
             displayPreferences = readerDisplay,
@@ -927,6 +965,7 @@ object AppModule {
                     item.syncsHighlightsWithGrimmory() ||
                         item.format == FormatType.EPUB && (localCopies.isLinked(item) || katanaDesk.isLinked(item.id))
                 },
+                streamedBooks = katanaDeskStreams,
             ),
         ),
         pdfReaderFactory(
@@ -942,10 +981,19 @@ object AppModule {
                     ?: remoteDownloadDataSources.firstOrNull { dataSource ->
                         dataSource.supports(item)
                     }?.storedDocumentUri(item)
+                    // A desk book not downloaded is read from the desk as it is shown.
+                    ?: katanaDeskStreams.streamUri(item)
                     ?: remoteDocumentReadCache.documentUriForReading(item)
             },
             displayPreferences = readerDisplay,
             bookmarks = PageBookmarkSources(store = annotationStore, jumps = annotationJumps, annotations = annotationStore),
+            streamedBooks = katanaDeskStreams,
         ),
     )
 }
+
+/** The blocks of desk EPUBs and PDFs kept on the disk: the parts read lately of a few books. */
+private const val KATANA_DESK_BLOCK_CACHE_BYTES = 64L * 1024 * 1024
+
+/** The desk comic and DjVu pages kept on the disk: about fifty pages of a big comic. */
+private const val KATANA_DESK_PAGE_CACHE_BYTES = 128L * 1024 * 1024

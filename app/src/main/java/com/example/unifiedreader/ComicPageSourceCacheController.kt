@@ -40,6 +40,8 @@ class CompositeComicPageSource(
     private val kavitaPageSource: KavitaPageSource,
     private val stumpPageSource: StumpPageSource,
     private val cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
+    // Katana Desk's comics a page at a time, while they aren't downloaded.
+    private val katanaDeskPageSource: KatanaDeskPageSource? = null,
 ) : ComicPageSource, ComicPageSourceCacheController {
     override fun getPages(
         item: ReadableItem,
@@ -164,7 +166,8 @@ class CompositeComicPageSource(
         when (sourceType) {
             SourceType.KAVITA -> kavitaPageSource.clear()
             SourceType.STUMP -> stumpPageSource.clear()
-            SourceType.LOCAL, SourceType.GRIMMORY, SourceType.KATANA_DESK -> Unit
+            SourceType.KATANA_DESK -> katanaDeskPageSource?.clear()
+            SourceType.LOCAL, SourceType.GRIMMORY -> Unit
         }
     }
 
@@ -188,6 +191,9 @@ class CompositeComicPageSource(
         stumpPageSource.trimMemoryCaches(
             request.forSource(stumpPageSource, retainingSource),
         )
+        katanaDeskPageSource?.let { source ->
+            source.trimMemoryCaches(request.forSource(source, retainingSource))
+        }
     }
 
     private fun pageSourceFor(
@@ -197,6 +203,7 @@ class CompositeComicPageSource(
         downloadedRemoteComicPageSource.hasStoredDocument(item) -> downloadedRemoteComicPageSource
         item.sourceType == SourceType.KAVITA -> kavitaPageSource
         item.sourceType == SourceType.STUMP -> stumpPageSource
+        item.sourceType == SourceType.KATANA_DESK -> katanaDeskPageSource
         else -> null
     }
 

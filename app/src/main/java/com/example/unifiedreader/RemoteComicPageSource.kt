@@ -70,6 +70,9 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         page: ComicPageSpec,
     ): ByteArray?
 
+    /** What a page that couldn't come says. */
+    protected open val pageLoadFailureMessage: String = "Unable to load this page."
+
     protected open val pagePreviewStrategy: RemoteComicPagePreviewStrategy =
         RemoteComicPagePreviewStrategy.CachedPageImage
 
@@ -488,7 +491,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
                 cacheKey = cacheKey,
                 session = session,
                 priority = priority,
-            ) ?: return@withPermit ComicPageLoadResult.Failure("Unable to load this page.")
+            ) ?: return@withPermit ComicPageLoadResult.Failure(pageLoadFailureMessage)
             decodeComicPageMetadata(bytes)?.let { metadata ->
                 if (cacheGeneration.get() == requestGeneration) {
                     memory.pageMetadataCache.put(cacheKey, metadata)

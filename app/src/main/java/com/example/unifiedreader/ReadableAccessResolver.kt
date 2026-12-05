@@ -19,6 +19,8 @@ sealed interface ReadableAccessDecision {
 class ReadableAccessResolver @Inject constructor(
     private val remoteItemLocalAvailability: RemoteItemLocalAvailability,
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
+    // Which Katana Desk books open as streams: those the paired desk serves by range or a page at a time.
+    private val katanaDeskStreams: KatanaDeskStreams? = null,
 ) {
     fun resolve(
         item: ReadableItem,
@@ -32,7 +34,7 @@ class ReadableAccessResolver @Inject constructor(
         if (!remoteSourceConnectivityPolicy.canAttemptReaderContent(item.sourceType)) {
             return ReadableAccessDecision.BlockedRemoteUnavailable(item.sourceType)
         }
-        if (item.canOpenRemoteStream()) {
+        if (item.canOpenRemoteStream(katanaDeskStreams)) {
             return ReadableAccessDecision.RemoteStream
         }
         if (remoteItemLocalAvailability.canStoreDocument(item)) {
@@ -42,11 +44,11 @@ class ReadableAccessResolver @Inject constructor(
     }
 }
 
-private fun ReadableItem.canOpenRemoteStream(): Boolean = when (sourceType) {
+private fun ReadableItem.canOpenRemoteStream(katanaDeskStreams: KatanaDeskStreams?): Boolean = when (sourceType) {
     SourceType.GRIMMORY -> format.isBookReaderFormat()
     SourceType.KAVITA,
     SourceType.STUMP -> format.isComicReaderFormat()
-    // Downloaded whole before it opens (PrepareRemoteFile), for now; the desk's /pages and stream come next.
-    SourceType.KATANA_DESK -> false
+    // EPUB and PDF by range, comics and DjVu a page at a time; the rest (MOBI and the like) is downloaded to open.
+    SourceType.KATANA_DESK -> katanaDeskStreams?.canStream(this) == true
     SourceType.LOCAL -> true
 }
