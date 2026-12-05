@@ -274,7 +274,10 @@ private suspend fun inspectPdfDocument(
 }.getOrElse { error ->
     // A file that can't be found is gone; one PdfRenderer refuses is damaged or locked; a streamed one whose
     // reads failed is its server not answering.
+    val said = readerOpenFailureOf(error, item) as? ReaderOpenFailure.ServerSaid
+        ?: streamedBooks?.lastProblem(documentUri)?.let { ReaderOpenFailure.ServerSaid(item.sourceType, it) }
     val failure = when {
+        said != null -> said
         (streamedBooks?.readFailures(documentUri) ?: 0) > 0 -> ReaderOpenFailure.ServerUnreachable(item.sourceType)
         else -> readerOpenFailureOf(error, item).takeUnless { it == ReaderOpenFailure.Unknown } ?: ReaderOpenFailure.PdfUnreadable
     }

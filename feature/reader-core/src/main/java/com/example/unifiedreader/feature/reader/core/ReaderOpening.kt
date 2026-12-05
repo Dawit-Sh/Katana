@@ -31,6 +31,9 @@ sealed interface ReaderOpenFailure {
 
     data class ServerNotConnected(val source: SourceType) : ReaderOpenFailure
 
+    /** The server answered with its own words for why it can't send the book (Katana Desk: "Drive D: isn't connected…"). */
+    data class ServerSaid(val source: SourceType, val words: String) : ReaderOpenFailure
+
     /** An imported file that was moved or deleted. */
     data object LocalFileGone : ReaderOpenFailure
 
@@ -125,6 +128,7 @@ fun ReaderOpenFailure.reason(): String = when (this) {
     is ReaderOpenFailure.ServerUnreachable ->
         "${source.displayName()} didn’t answer. Check that you’re on the same network as your server, then try again."
     is ReaderOpenFailure.ServerNotConnected -> "This book’s server isn’t connected. Connect it in Settings, then try again."
+    is ReaderOpenFailure.ServerSaid -> "${source.displayName()} says: $words"
     ReaderOpenFailure.LocalFileGone -> "The file was moved or deleted. Import it again from where it is now."
     ReaderOpenFailure.DownloadGone -> "The downloaded file is gone. Download it again."
     ReaderOpenFailure.NotReadable -> "This file isn’t a book Katana can read. It may be damaged."
@@ -160,6 +164,7 @@ fun readerErrorActions(
     val retryHelps = when (failure) {
         is ReaderOpenFailure.ServerUnreachable,
         is ReaderOpenFailure.ServerNotConnected,
+        is ReaderOpenFailure.ServerSaid,
         ReaderOpenFailure.Unknown,
         -> true
         else -> false

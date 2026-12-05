@@ -73,6 +73,8 @@ fun readerOpenFailureOf(
     error: Throwable,
     item: ReadableItem,
 ): ReaderOpenFailure = when {
+    // the server's own words (its drive isn't connected, the file moved) say more than any guess here
+    !error.serverAnswer()?.message.isNullOrBlank() -> ReaderOpenFailure.ServerSaid(item.sourceType, error.serverAnswer()!!.message!!)
     error is FileNotFoundException || error is SecurityException ->
         if (item.sourceType == SourceType.LOCAL) ReaderOpenFailure.LocalFileGone else ReaderOpenFailure.DownloadGone
     error is IOException && item.sourceType != SourceType.LOCAL -> ReaderOpenFailure.ServerUnreachable(item.sourceType)

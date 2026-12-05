@@ -22,6 +22,9 @@ interface StreamedBooks {
      * couldn't be read, so it isn't shown as drawn.
      */
     fun readFailures(documentUri: Uri): Int = 0
+
+    /** The server's own words for the last read of [documentUri] that failed, when it answered with some; null otherwise. */
+    fun lastProblem(documentUri: Uri): String? = null
 }
 
 /** A book's bytes as its server sends them, by range. Each call throws an IOException when the server can't be reached. */

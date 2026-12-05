@@ -11,6 +11,7 @@ import com.example.unifiedreader.data.grimmory.KtorGrimmoryApi
 import com.example.unifiedreader.feature.library.covers.KATANA_DESK_COVER_DIRECTORY_NAME
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
 import com.example.unifiedreader.feature.library.covers.RemoteCoverStorageDirectory
+import com.example.unifiedreader.feature.reader.core.ServerAnswer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -298,10 +299,14 @@ internal class KatanaDeskApi(
         return bodyAsText()
     }
 
-    private fun HttpResponse.answerStatus(what: String) {
+    private suspend fun HttpResponse.answerStatus(what: String) {
         if (status.value == HTTP_UNAUTHORIZED) throw KatanaDeskRefused("Katana Desk forgot this device. Pair it again.")
         // An answer, not a lost connection (IOException would be): the desk stays online and no other address is tried.
-        if (!status.isSuccess()) error("Katana Desk couldn't $what (${status.value}).")
+        // The desk says why in its own words ("Drive D: isn't connected…"), and the reader shows them.
+        if (!status.isSuccess()) {
+            val words = runCatching { org.json.JSONObject(bodyAsText()).optString("message") }.getOrNull()?.trim().orEmpty()
+            throw ServerAnswer(words.ifEmpty { "Katana Desk couldn't $what (${status.value})." })
+        }
     }
 
     private companion object {

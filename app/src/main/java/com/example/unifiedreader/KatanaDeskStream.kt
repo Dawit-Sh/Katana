@@ -8,6 +8,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.core.StreamedBookBytes
 import com.example.unifiedreader.feature.reader.core.StreamedBookPages
 import com.example.unifiedreader.feature.reader.core.StreamedBooks
+import com.example.unifiedreader.feature.reader.core.serverAnswer
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -89,6 +90,9 @@ class KatanaDeskStreams internal constructor(
     private val pageLists = ConcurrentHashMap<String, KatanaDeskPages>()
     private val failures = ConcurrentHashMap<String, AtomicInteger>()
 
+    // the desk's own words for a book's last failed read ("Drive D: isn't connected…"), gone once a read works
+    private val problems = ConcurrentHashMap<String, String>()
+
     /** Bytes of books and pages fetched from the desk so far (the probe's measure). */
     private val fetched = java.util.concurrent.atomic.AtomicLong()
 
@@ -138,6 +142,8 @@ class KatanaDeskStreams internal constructor(
     }
 
     override fun readFailures(documentUri: Uri): Int = bookOf(documentUri)?.let { book -> failures[book.key]?.get() } ?: 0
+
+    override fun lastProblem(documentUri: Uri): String? = bookOf(documentUri)?.let { book -> problems[book.key] }
 
     /** [item]'s pages, as the desk lists them (asked once, then kept while the app runs). */
     internal suspend fun pageList(item: ReadableItem): KatanaDeskPages = pageList(requireNotNull(bookOf(item)) { "Not a Katana Desk book." })
@@ -212,11 +218,12 @@ class KatanaDeskStreams internal constructor(
     }
 
     private suspend fun <T> counted(key: String, block: suspend () -> T): T = try {
-        block()
+        block().also { problems.remove(key) }
     } catch (error: CancellationException) {
         throw error
     } catch (error: Throwable) {
         failures.getOrPut(key) { AtomicInteger() }.incrementAndGet()
+        error.serverAnswer()?.message?.takeIf { it.isNotBlank() }?.let { problems[key] = it }
         Log.w(LOG_TAG, "A streamed read of $key failed.", error)
         throw error
     }

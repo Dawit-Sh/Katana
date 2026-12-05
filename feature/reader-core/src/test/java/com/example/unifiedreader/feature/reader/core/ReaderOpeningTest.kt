@@ -84,4 +84,15 @@ class ReaderOpeningTest {
         assertEquals(ReaderOpenFailure.LocalFileGone, readerFileMissingFailure(localBook))
         assertEquals(ReaderOpenFailure.ServerUnreachable(SourceType.KAVITA), readerFileMissingFailure(kavitaBook))
     }
+
+    @Test
+    fun `a server's own words are shown, even wrapped in another error`() {
+        val words = "Drive D: isn't connected, and this book is on it. Plug the drive in (or turn it on), then open the book again."
+        val said = ReaderOpenFailure.ServerSaid(SourceType.KAVITA, words)
+        assertEquals(said, readerOpenFailureOf(ServerAnswer(words), kavitaBook))
+        assertEquals(said, readerOpenFailureOf(RuntimeException("reading failed", ServerAnswer(words)), kavitaBook))
+        assertEquals("Kavita says: $words", said.reason())
+        assertEquals(ReaderOpenFailure.Unknown, readerOpenFailureOf(ServerAnswer(" "), kavitaBook))
+        assertEquals(listOf(ReaderErrorAction.TryAgain), readerErrorActions(said, canRetry = true, canDownloadAgain = false))
+    }
 }
