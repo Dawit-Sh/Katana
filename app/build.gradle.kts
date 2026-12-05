@@ -55,6 +55,14 @@ android {
                 "proguard-rules.pro",
             )
         }
+        create("synctest") {
+            // The release build (R8, fast) as its own app beside Katana, like the debug build:
+            // "Katana (sync test)" (.sync), signed with this PC's debug key, one arm64 APK.
+            initWith(getByName("release"))
+            applicationIdSuffix = ".sync"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     // One release build makes three APKs (2026-11-19), all with the same versionCode, signature and
