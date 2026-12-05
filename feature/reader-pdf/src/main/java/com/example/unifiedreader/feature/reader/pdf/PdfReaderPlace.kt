@@ -244,9 +244,12 @@ internal fun pdfOpenStatus(
     pageFailed: Boolean,
     firstPageShown: Boolean,
     item: ReadableItem,
+    // A streamed book's first page that didn't come: its server stopped answering, not a damaged file.
+    streamed: Boolean = false,
 ): ReaderOpenStatus = when {
     info is PdfDocumentInfoState.Error -> ReaderOpenStatus.Failed(info.failure)
     firstPageShown -> ReaderOpenStatus.Open
+    pageFailed && streamed -> ReaderOpenStatus.Failed(ReaderOpenFailure.ServerUnreachable(item.sourceType))
     pageFailed -> ReaderOpenStatus.Failed(
         if (item.format == FormatType.DJVU) ReaderOpenFailure.DjvuUnreadable else ReaderOpenFailure.PdfUnreadable,
     )

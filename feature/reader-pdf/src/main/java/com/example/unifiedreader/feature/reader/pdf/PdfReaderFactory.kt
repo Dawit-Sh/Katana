@@ -7,6 +7,7 @@ import com.example.unifiedreader.feature.annotations.PageBookmarkSources
 import com.example.unifiedreader.feature.reader.core.ReaderChrome
 import com.example.unifiedreader.feature.reader.core.ReaderScreenFactory
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import com.example.unifiedreader.feature.reader.core.StreamedBooks
 import com.example.unifiedreader.feature.reader.core.formatReaderFactory
 import com.example.unifiedreader.feature.reader.preferences.ReaderDisplayPreferences
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
@@ -22,6 +23,8 @@ fun pdfReaderFactory(
     displayPreferences: ReaderDisplayPreferences = ReaderDisplayPreferences(),
     /** Page bookmarks; null keeps the reader without them. */
     bookmarks: PageBookmarkSources? = null,
+    /** Books read from their server as they are shown (a PDF by range, a DjVu book a page at a time). */
+    streamedBooks: StreamedBooks? = null,
 ): ReaderScreenFactory = formatReaderFactory(
     // PDF, and DjVu scans drawn page by page the same way.
     formats = PageImageBookFormats,
@@ -36,6 +39,7 @@ fun pdfReaderFactory(
             pagesPreferences = displayPreferences.pages,
             comfortPreferences = displayPreferences.comfort,
             bookmarkSources = bookmarks,
+            streamedBooks = streamedBooks,
             openMode = navigationActions.currentOpenMode,
             onBack = onBack,
             onCompletionRequested = navigationActions.onRequestCompletion,

@@ -52,6 +52,7 @@ import org.readium.r2.shared.publication.epub.EpubLayout
 import org.readium.r2.shared.publication.presentation.presentation
 import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.Url
+import org.readium.r2.shared.util.data.ReadError
 
 @Composable
 @OptIn(ExperimentalReadiumApi::class)
@@ -78,6 +79,8 @@ internal fun ReadiumEpubNavigatorHost(
     onBookmarkCornerTap: (() -> Unit)? = null,
     // A volume key pressed to turn the page, just before the page turns: the reader reading, like a touch.
     onPageKey: () -> Unit = {},
+    // A chapter Readium couldn't read (a streamed book's server stopped answering).
+    onResourceLoadFailed: (ReadError) -> Unit = {},
 ) {
     val containerId = remember(item.id) { View.generateViewId() }
     val fragmentTag = remember(item.id) { epubNavigatorTag(item.id) }
@@ -87,6 +90,7 @@ internal fun ReadiumEpubNavigatorHost(
     val latestOnEndNavigationRequested = rememberUpdatedState(onEndNavigationRequested)
     val latestOnFootnoteActivated = rememberUpdatedState(onFootnoteActivated)
     val latestOnBookmarkCornerTap = rememberUpdatedState(onBookmarkCornerTap)
+    val latestOnResourceLoadFailed = rememberUpdatedState(onResourceLoadFailed)
     val footnoteNavigationScope = rememberCoroutineScope()
     val latestAnnotations = rememberUpdatedState(annotations)
     val highlightLayer = remember(publication) { EpubHighlightLayer(footnoteNavigationScope) }
@@ -309,6 +313,10 @@ internal fun ReadiumEpubNavigatorHost(
 
                 override fun onExternalLinkActivated(url: AbsoluteUrl) {
                     activity.openEpubExternalLink(url.toString())
+                }
+
+                override fun onResourceLoadFailed(href: Url, error: ReadError) {
+                    latestOnResourceLoadFailed.value(error)
                 }
             },
             paginationListener = object : EpubNavigatorFragment.PaginationListener {

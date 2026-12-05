@@ -55,6 +55,7 @@ internal fun ComicPagesUnavailableDiagnostic.openStatus(item: ReadableItem): Rea
     ComicPagesUnavailableKind.NoPages -> ReaderOpenStatus.Failed(ReaderOpenFailure.NoComicPages)
     ComicPagesUnavailableKind.Unsupported -> ReaderOpenStatus.Failed(ReaderOpenFailure.Unsupported(item.format))
     ComicPagesUnavailableKind.NotConnected -> ReaderOpenStatus.Failed(ReaderOpenFailure.ServerNotConnected(item.sourceType))
+    ComicPagesUnavailableKind.Unreachable -> ReaderOpenStatus.Failed(ReaderOpenFailure.ServerUnreachable(item.sourceType))
     ComicPagesUnavailableKind.Unavailable -> ReaderOpenStatus.Failed(ReaderOpenFailure.Unknown)
 }
 

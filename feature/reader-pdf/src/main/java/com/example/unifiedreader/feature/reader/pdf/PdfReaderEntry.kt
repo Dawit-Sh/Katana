@@ -61,6 +61,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderTapSide
 import com.example.unifiedreader.feature.reader.core.ReaderZoomLayout
 import com.example.unifiedreader.feature.reader.core.ReaderZoomViewportState
 import com.example.unifiedreader.feature.reader.core.ReportReaderOpening
+import com.example.unifiedreader.feature.reader.core.StreamedBooks
 import com.example.unifiedreader.feature.reader.core.detectReaderZoomGestures
 import com.example.unifiedreader.feature.reader.core.readerFileMissingFailure
 import com.example.unifiedreader.feature.reader.core.readerOpenFailureOf
@@ -98,6 +99,8 @@ fun PdfReaderScreen(
     pagesPreferences: ReaderPagesPreferencesStore = remember { InMemoryReaderPagesPreferencesStore() },
     comfortPreferences: ReaderComfortPreferencesStore = remember { InMemoryReaderComfortPreferencesStore() },
     bookmarkSources: PageBookmarkSources? = null,
+    // Books read from their server as they are shown: a PDF by range, a DjVu book a page at a time.
+    streamedBooks: StreamedBooks? = null,
     openMode: ReaderOpenMode = ReaderOpenMode.Default,
     onBack: () -> Unit = {},
     onCompletionRequested: () -> Unit = {},
@@ -106,7 +109,8 @@ fun PdfReaderScreen(
     // Try again asks for the file again.
     var openAttempt by remember(item.id) { mutableIntStateOf(0) }
     val documentState by rememberReaderDocument(item, documentUri, documentUriProvider, openAttempt)
-    val documentInfo by rememberPdfDocumentInfo(item, documentState)
+    val streamed = (documentState as? ReaderDocumentState.Ready)?.uri?.let { uri -> streamedBooks?.isStreamed(uri) } == true
+    val documentInfo by rememberPdfDocumentInfo(item, documentState, streamedBooks)
     val pageCount = (documentInfo as? PdfDocumentInfoState.Ready)?.pageCount ?: 0
     val pages = rememberPdfPagesChoice(item, sessionStore, pagesPreferences)
     val place = rememberPdfReaderPlace(item, documentState, pageCount, openMode, pages.mode, sessionStore)
@@ -120,20 +124,20 @@ fun PdfReaderScreen(
         onBack = onBack,
         onCompletionRequested = onCompletionRequested,
     )
-    val pageRenderer = remember(item.id, item.format) { pageImageRenderer(context.applicationContext, item) }
-    val marks = rememberPdfTextMarks(item, documentState, bookmarkSources?.annotations, pageCount)
+    val pageRenderer = remember(item.id, item.format, streamedBooks) { pageImageRenderer(context.applicationContext, item, streamedBooks) }
+    val marks = rememberPdfTextMarks(item, documentState, bookmarkSources?.annotations, pageCount, streamedBooks)
     if (item.format == FormatType.DJVU) {
         DisposableEffect(item.id) { onDispose(::releaseDjvuDocument) }
     }
     // The opening state stays until the first page is drawn.
     val opening = remember(item.id) { PdfOpeningState() }
     ReportReaderOpening(
-        status = pdfOpenStatus(documentInfo, documentState, opening.pageFailed, opening.firstPageShown, item),
+        status = pdfOpenStatus(documentInfo, documentState, opening.pageFailed, opening.firstPageShown, item, streamed),
         retry = { openAttempt++ },
     )
     PdfReaderContent(
         parts = PdfReaderParts(
-            book = PdfReaderBook(item, documentState, pageCount, pageRenderer, marks),
+            book = PdfReaderBook(item, documentState, pageCount, pageRenderer, marks, streamedBooks),
             place = place,
             pages = pages,
             actions = actions,
@@ -146,11 +150,15 @@ fun PdfReaderScreen(
     )
 }
 
-/** The page count, read once the file is here: PdfRenderer for a PDF, DjVuLibre for a DjVu book. */
+/**
+ * The page count, read once the file is here: PdfRenderer for a PDF, DjVuLibre for a DjVu book; the server's page
+ * list for a DjVu book it streams.
+ */
 @Composable
 private fun rememberPdfDocumentInfo(
     item: ReadableItem,
     documentState: ReaderDocumentState,
+    streamedBooks: StreamedBooks?,
 ): State<PdfDocumentInfoState> {
     val context = LocalContext.current
     return produceState<PdfDocumentInfoState>(
@@ -161,10 +169,17 @@ private fun rememberPdfDocumentInfo(
             ReaderDocumentState.Loading -> PdfDocumentInfoState.Loading
             is ReaderDocumentState.Failed -> PdfDocumentInfoState.Error(document.failure)
             is ReaderDocumentState.Ready -> withContext(Dispatchers.IO) {
-                if (item.format == FormatType.DJVU) {
-                    inspectDjvuDocument(context = context.applicationContext, item = item, documentUri = document.uri)
-                } else {
-                    inspectPdfDocument(context = context.applicationContext, item = item, documentUri = document.uri)
+                val streamedPages = streamedBooks?.pages(document.uri)
+                when {
+                    streamedPages != null -> inspectStreamedPages(streamedPages, item)
+                    item.format == FormatType.DJVU ->
+                        inspectDjvuDocument(context = context.applicationContext, item = item, documentUri = document.uri)
+                    else -> inspectPdfDocument(
+                        context = context.applicationContext,
+                        item = item,
+                        documentUri = document.uri,
+                        streamedBooks = streamedBooks,
+                    )
                 }
             }
         }
@@ -244,6 +259,7 @@ private suspend fun inspectPdfDocument(
     context: Context,
     item: ReadableItem,
     documentUri: Uri,
+    streamedBooks: StreamedBooks? = null,
 ): PdfDocumentInfoState = runSuspendCatching {
     context.contentResolver.openFileDescriptor(documentUri, "r")?.use { descriptor ->
         PdfRenderer(descriptor).use { renderer ->
@@ -256,18 +272,29 @@ private suspend fun inspectPdfDocument(
         }
     } ?: PdfDocumentInfoState.Error(readerFileMissingFailure(item))
 }.getOrElse { error ->
-    // A file that can't be found is gone; one PdfRenderer refuses is damaged or locked.
-    val failure = readerOpenFailureOf(error, item).takeUnless { it == ReaderOpenFailure.Unknown } ?: ReaderOpenFailure.PdfUnreadable
+    // A file that can't be found is gone; one PdfRenderer refuses is damaged or locked; a streamed one whose
+    // reads failed is its server not answering.
+    val failure = when {
+        (streamedBooks?.readFailures(documentUri) ?: 0) > 0 -> ReaderOpenFailure.ServerUnreachable(item.sourceType)
+        else -> readerOpenFailureOf(error, item).takeUnless { it == ReaderOpenFailure.Unknown } ?: ReaderOpenFailure.PdfUnreadable
+    }
     PdfDocumentInfoState.Error(failure)
 }
 
+/**
+ * Page [pageIndex] drawn [targetLongEdgePx] on its long edge. A PDF its server streams ([streamedBooks]) whose reads
+ * failed while the page was drawn shows that rather than a page with parts missing.
+ */
 internal suspend fun renderPdfPage(
     context: Context,
     documentUri: Uri,
     pageIndex: Int,
     targetLongEdgePx: Int = PDF_RENDER_LONG_EDGE_PX,
+    streamedBooks: StreamedBooks? = null,
 ): PdfPageRenderState {
     var unownedBitmap: Bitmap? = null
+    val failuresBefore = streamedBooks?.readFailures(documentUri) ?: 0
+    fun lostReads(): Boolean = (streamedBooks?.readFailures(documentUri) ?: 0) != failuresBefore
     return try {
         val renderedState = context.contentResolver.openFileDescriptor(documentUri, "r")
             ?.use { descriptor ->
@@ -294,6 +321,9 @@ internal suspend fun renderPdfPage(
                 }
             }
             ?: PdfPageRenderState.Error("Unable to open this PDF.")
+        if (renderedState is PdfPageRenderState.Ready && lostReads()) {
+            return PdfPageRenderState.Error(StreamLostMessage).also { unownedBitmap?.recycle() }
+        }
         if (renderedState is PdfPageRenderState.Ready) {
             unownedBitmap = null
         }
@@ -303,7 +333,7 @@ internal suspend fun renderPdfPage(
         throw error
     } catch (_: Throwable) {
         unownedBitmap?.recycle()
-        PdfPageRenderState.Error("Unable to open this PDF.")
+        PdfPageRenderState.Error(if (lostReads()) StreamLostMessage else "Unable to open this PDF.")
     }
 }
 

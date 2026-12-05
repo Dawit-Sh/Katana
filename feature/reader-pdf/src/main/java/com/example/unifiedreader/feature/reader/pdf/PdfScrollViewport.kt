@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.reader.core.StreamedBooks
 import com.example.unifiedreader.feature.reader.core.readerOverlayTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -111,8 +112,10 @@ internal fun PdfScrollViewport(
     modifier: Modifier = Modifier,
     // The book's highlights and selectable text; null for a book without them.
     marks: PdfTextMarks? = null,
+    // Books read from their server as they are shown.
+    streamedBooks: StreamedBooks? = null,
 ) {
-    val images = rememberPdfScrollPageImages(LocalContext.current, item, documentUri)
+    val images = rememberPdfScrollPageImages(LocalContext.current, item, documentUri, streamedBooks)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = start.pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
     val zoom = remember(listState) { PdfScrollZoomState(listState) }
     val zoomed by remember(zoom) { derivedStateOf { zoom.isZoomed } }
@@ -215,12 +218,13 @@ private fun rememberPdfScrollPageImages(
     context: Context,
     item: ReadableItem,
     documentUri: Uri,
+    streamedBooks: StreamedBooks?,
 ): PdfScrollPageImages {
     val images = remember(item.id, documentUri) {
         val metrics = context.resources.displayMetrics
         val memoryClass = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.memoryClass ?: DefaultMemoryClassMb
         PdfScrollPageImages(
-            source = pdfScrollPageSource(context.applicationContext, item, documentUri),
+            source = pdfScrollPageSource(context.applicationContext, item, documentUri, streamedBooks),
             budgetBytes = pdfPageCacheBudgetBytes(metrics.widthPixels, metrics.heightPixels, memoryClass),
         )
     }

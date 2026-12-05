@@ -297,6 +297,9 @@ enum class ComicPagesUnavailableKind {
     NoPages,
     Unsupported,
     NotConnected,
+
+    /** The server didn't answer for the pages (both its addresses). */
+    Unreachable,
     Unavailable,
 }
 

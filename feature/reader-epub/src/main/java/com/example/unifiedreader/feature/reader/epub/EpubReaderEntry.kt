@@ -50,6 +50,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderOpeningStep
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReportReaderOpening
+import com.example.unifiedreader.feature.reader.core.StreamedBooks
 import com.example.unifiedreader.feature.reader.core.findContextAncestor
 import com.example.unifiedreader.feature.reader.core.openingStep
 import com.example.unifiedreader.feature.reader.core.readerSessionChapterPreferences
@@ -66,6 +67,7 @@ import com.example.unifiedreader.feature.translation.ReaderTranslationOverlay
 import com.example.unifiedreader.feature.translation.TranslationService
 import com.example.unifiedreader.feature.translation.rememberTranslationSession
 import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.util.data.ReadError
 
 @Composable
 fun EpubReaderScreen(
@@ -80,6 +82,8 @@ fun EpubReaderScreen(
     translation: TranslationService? = null,
     annotationStore: ReaderAnnotationStore? = null,
     annotationJumps: AnnotationJumps? = null,
+    // Books read from their server by range (Katana Desk's) rather than from a file.
+    streamedBooks: StreamedBooks? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -257,6 +261,11 @@ fun EpubReaderScreen(
     // Try again asks for the file again.
     var openAttempt by remember(item.id) { mutableIntStateOf(0) }
     val documentState by rememberReaderDocument(item, documentUri, documentUriProvider, openAttempt)
+    // A streamed book whose chapter couldn't come mid-book: the reader says its server didn't answer, and Try again
+    // opens the book again at the page it was on.
+    val streamed = (documentState as? ReaderDocumentState.Ready)?.uri?.let { uri -> streamedBooks?.isStreamed(uri) } == true
+    var streamLost by remember(item.id) { mutableStateOf(false) }
+    var reopenedAfterLoss by remember(item.id) { mutableStateOf(false) }
 
     LaunchedEffect(hydrated, restoredPreferences, defaultPageColor, landscapeSpread, useOrientationLayoutDefault) {
         if (!hydrated || restoredSessionState) return@LaunchedEffect
@@ -405,7 +414,7 @@ fun EpubReaderScreen(
             ReaderDocumentState.Loading -> EpubPublicationState.Loading
             is ReaderDocumentState.Failed -> EpubPublicationState.Error(document.failure)
             is ReaderDocumentState.Ready -> withContext(Dispatchers.IO) {
-                openEpubPublication(context.applicationContext, item, document.uri)
+                openEpubPublication(context.applicationContext, item, document.uri, streamedBooks?.bytes(document.uri))
             }
         }
     }
@@ -547,6 +556,18 @@ fun EpubReaderScreen(
                 }
                 is EpubInitialLocatorState.Ready -> locatorState.locator
             }
+            if (streamLost) {
+                ReportReaderOpening(
+                    status = ReaderOpenStatus.Failed(ReaderOpenFailure.ServerUnreachable(item.sourceType)),
+                    colors = theme.colors,
+                    retry = {
+                        streamLost = false
+                        reopenedAfterLoss = true
+                        openAttempt++
+                    },
+                )
+                return
+            }
             // The opening state stays until the navigator has laid out its first page.
             ReportReaderOpening(
                 status = if (initialRestoreLocked) ReaderOpenStatus.Open else ReaderOpenStatus.Opening(ReaderOpeningStep.FindingPage),
@@ -617,7 +638,7 @@ fun EpubReaderScreen(
                         activity = activity,
                         item = item,
                         publication = state.publication,
-                        initialLocator = resolvedInitialLocator,
+                        initialLocator = if (reopenedAfterLoss) currentLocator ?: resolvedInitialLocator else resolvedInitialLocator,
                         preferences = shownPreferences,
                         onLocationChanged = { reportedLocator, resourcePage, isAtBookEnd ->
                             comfort.touched()
@@ -716,6 +737,8 @@ fun EpubReaderScreen(
                         onBookmarkCornerTap = toggleBookmark,
                         // Turning with the volume keys is reading too: the page they reach is saved, as after a tap.
                         onPageKey = { readerTouched = true },
+                        // Readium shows its error page for a chapter it couldn't read, never part of one.
+                        onResourceLoadFailed = { error -> if (streamed && error is ReadError.Access) streamLost = true },
                     )
                     EpubBookmarkRibbon(visible = pageBookmarks.isNotEmpty())
                     EpubWarmthTint(comfort)

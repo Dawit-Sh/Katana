@@ -30,6 +30,7 @@ import com.example.unifiedreader.feature.annotations.pageHighlightPlace
 import com.example.unifiedreader.feature.annotations.pageTextSpotOf
 import com.example.unifiedreader.feature.annotations.rememberHighlightEditor
 import com.example.unifiedreader.feature.reader.core.ReaderDocumentState
+import com.example.unifiedreader.feature.reader.core.StreamedBooks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -200,6 +201,7 @@ internal fun rememberPdfTextMarks(
     documentState: ReaderDocumentState,
     store: ReaderAnnotationStore?,
     pageCount: Int,
+    streamedBooks: StreamedBooks? = null,
 ): PdfTextMarks? {
     val uri = (documentState as? ReaderDocumentState.Ready)?.uri
     val format = item.format
@@ -209,7 +211,10 @@ internal fun rememberPdfTextMarks(
     val scope = rememberCoroutineScope()
     val latestPageCount by rememberUpdatedState(pageCount)
     val source: PageTextSource = remember(documentState.cacheKey) {
-        if (format == FormatType.DJVU) {
+        if (format == FormatType.DJVU && streamedBooks?.pages(uri) != null) {
+            // The server sends a streamed DjVu book's pages as pictures, without their hidden text.
+            DjvuTextSource { null }
+        } else if (format == FormatType.DJVU) {
             DjvuTextSource { page -> readDjvuPageText(context.applicationContext, item, uri, page) }
         } else {
             PdfTextSource(context, uri)

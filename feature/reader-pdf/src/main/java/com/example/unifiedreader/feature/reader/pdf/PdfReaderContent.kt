@@ -30,6 +30,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderPageNumberPills
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReaderTapSide
 import com.example.unifiedreader.feature.reader.core.ReaderVolumeKeys
+import com.example.unifiedreader.feature.reader.core.StreamedBooks
 import com.example.unifiedreader.feature.reader.core.readerOverlayTokens
 import com.example.unifiedreader.feature.reader.core.rememberReaderJumpBack
 import com.example.unifiedreader.feature.reader.core.rememberReaderOverlayState
@@ -125,6 +126,8 @@ internal class PdfReaderBook(
     val pageRenderer: PageImageRenderer,
     /** The book's highlights and selectable text; null for a book that can't keep highlights. */
     val marks: PdfTextMarks? = null,
+    /** Books read from their server as they are shown, the scrolling view's pages among them. */
+    val streamedBooks: StreamedBooks? = null,
 )
 
 /** Everything the reader's page area and chrome need, gathered by [PdfReaderScreen]. */
@@ -322,6 +325,7 @@ private fun PdfScrollPages(
         },
         modifier = Modifier.fillMaxSize(),
         marks = parts.marks,
+        streamedBooks = parts.book.streamedBooks,
     )
 }
 

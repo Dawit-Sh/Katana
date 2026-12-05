@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.feature.reader.core.StreamedBooks
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -34,26 +35,32 @@ internal interface PdfScrollPageSource {
     fun close()
 }
 
-/** PdfRenderer for a PDF, DjVuLibre for a DjVu book, as in turn-pages mode. */
+/** PdfRenderer for a PDF, DjVuLibre for a DjVu book, as in turn-pages mode; the server's pages for a streamed DjVu book. */
 internal fun pdfScrollPageSource(
     context: Context,
     item: ReadableItem,
     documentUri: Uri,
-): PdfScrollPageSource = if (item.format == FormatType.DJVU) {
-    DjvuScrollPageSource(context, item, documentUri)
-} else {
-    PdfRendererScrollPageSource(context, documentUri)
+    streamedBooks: StreamedBooks? = null,
+): PdfScrollPageSource {
+    val streamedPages = streamedBooks?.pages(documentUri)
+    return when {
+        streamedPages != null -> StreamedPagesScrollSource(streamedPages)
+        item.format == FormatType.DJVU -> DjvuScrollPageSource(context, item, documentUri)
+        else -> PdfRendererScrollPageSource(context, documentUri, streamedBooks)
+    }
 }
 
 /**
  * A PDF kept open with [PdfRenderer] for a few pages at a time (turn-pages mode opens it again for every
  * page). PdfRenderer takes one page at a time, so every call waits its turn on [lock]. PDFium keeps what it
  * read of each page (a scanned page's image data, about a megabyte) until the document closes, so the
- * renderer is opened again every [PdfRendererPagesPerOpen] pages: memory stays flat through a long book.
+ * renderer is opened again every [PdfRendererPagesPerOpen] pages: memory stays flat through a long book. A PDF its
+ * server streams ([streamedBooks]) gives no page drawn while one of its reads failed: that page would miss parts.
  */
 private class PdfRendererScrollPageSource(
     private val context: Context,
     private val documentUri: Uri,
+    private val streamedBooks: StreamedBooks? = null,
 ) : PdfScrollPageSource {
     private val lock = Mutex()
     private var descriptor: ParcelFileDescriptor? = null
@@ -72,6 +79,7 @@ private class PdfRendererScrollPageSource(
 
     override suspend fun render(pageIndex: Int, widthPx: Int): Bitmap? = withRenderer(drawsPage = true) { renderer ->
         if (pageIndex !in 0 until renderer.pageCount || widthPx <= 0) return@withRenderer null
+        val failuresBefore = streamedBooks?.readFailures(documentUri) ?: 0
         renderer.openPage(pageIndex).use { page ->
             val height = (widthPx.toFloat() * page.height / page.width.coerceAtLeast(1)).roundToInt().coerceAtLeast(1)
             val bitmap = Bitmap.createBitmap(widthPx, height, Bitmap.Config.ARGB_8888)
@@ -82,7 +90,8 @@ private class PdfRendererScrollPageSource(
             } catch (_: RuntimeException) {
                 false
             }
-            bitmap.takeIf { drawn } ?: run {
+            val whole = (streamedBooks?.readFailures(documentUri) ?: 0) == failuresBefore
+            bitmap.takeIf { drawn && whole } ?: run {
                 bitmap.recycle()
                 null
             }
