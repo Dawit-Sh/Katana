@@ -37,6 +37,7 @@ import com.example.unifiedreader.core.model.isGeneratedComicVolumeTitle
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.ui.components.AppBadge
 import com.example.unifiedreader.ui.components.AppCoverShape
+import com.example.unifiedreader.ui.components.AppCoverShape.clipToCoverShape
 import com.example.unifiedreader.ui.components.AppCoverShape.comicPile
 import com.example.unifiedreader.ui.components.AppCoverShape.coverSpine
 import com.example.unifiedreader.ui.components.AppIcons
@@ -84,7 +85,9 @@ fun LibraryCover(
                 )
                 .then(if (piled) Modifier.comicPile(gap = semanticColors.appBackground) else Modifier)
                 .shadow(elevation = AppCoverShape.elevation, shape = coverShape, clip = false)
-                .clip(coverShape)
+                // A book's two corner radii, clipped the GPU's way (see clipToCoverShape): the plain clip
+                // made a CPU mask for every cover on every scrolled frame.
+                .then(if (comic) Modifier.clip(coverShape) else Modifier.clipToCoverShape())
                 .background(semanticColors.surfaceRaised),
             contentAlignment = Alignment.Center,
         ) {

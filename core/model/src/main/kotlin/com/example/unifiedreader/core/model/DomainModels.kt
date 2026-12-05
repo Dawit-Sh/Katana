@@ -100,6 +100,13 @@ data class ReadableItem(
     internal val facetMetadataOnce: ReadableItemFacetMetadata by lazy(LazyThreadSafetyMode.PUBLICATION) {
         computeFacetMetadata()
     }
+
+    // What the library's search compares with, normalized once per book (applyLibrarySearch). Every
+    // key typed used to normalize every field of every book again: 2+ s a key on a 25,000-book
+    // library. Same rules as above: not part of equals, hashCode or copy.
+    internal val librarySearchFieldsOnce: LibrarySearchFields by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        computeLibrarySearchFields()
+    }
 }
 
 data class ReadingProgress(

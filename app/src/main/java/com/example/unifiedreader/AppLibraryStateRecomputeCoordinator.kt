@@ -168,6 +168,35 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
                 return
             }
         }
+        // A key typed into the search of a big library: the field shows the key at once and the matches
+        // follow from the background, as a view opened above does. Worked out on the main thread before
+        // the key showed, a 25,000-book Katana Desk library froze the field for seconds a key and the
+        // keyboard lost letters. Small libraries keep the main-thread answer below (same frame).
+        if (shouldComputeDerived &&
+            nextBaseState.items.size >= BackgroundSearchItemCount &&
+            nextBaseState.isSearchOnlyChangeFrom(previousState, derivedSignature)
+        ) {
+            val typingPresentationState = preserveCurrentLibraryPresentation(
+                state = nextBaseState,
+                currentState = previousState,
+            )
+            val typingState = presentShelvesState(
+                state = typingPresentationState,
+                isLoading = typingPresentationState.shouldShowLibraryShelvesLoading,
+            )
+            latestState = typingState
+            publishState(typingState)
+            scheduleLibraryRecompute(
+                baseState = nextBaseState,
+                derivedSignature = derivedSignature,
+                shelvesSignature = shelvesSignature,
+                shouldComputeDerived = true,
+                shouldComputeShelves = shouldComputeShelves,
+                scope = scope,
+                publishState = publishState,
+            )
+            return
+        }
         // The other servers compute on the main thread below. When the recompute already running covers
         // these inputs (a view opened above, or the last update's), show this update over the current
         // presentation instead of computing the same thing again.
@@ -382,6 +411,16 @@ private fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSig
     selectedKavitaSeriesKey = selectedKavitaSeriesKey,
     selectedStumpSeriesKey = selectedStumpSeriesKey,
 )
+
+/** A library this big answers a search from the background (see [AppLibraryStateRecomputeCoordinator.updateState]). */
+internal const val BackgroundSearchItemCount = 2_000
+
+/** Whether only the search words differ between [previous] and this state's library inputs ([signature]). */
+private fun AppUiState.isSearchOnlyChangeFrom(
+    previous: AppUiState,
+    signature: AppLibraryDerivedStateSignature,
+): Boolean = previous.selectedLibrarySearchQuery != selectedLibrarySearchQuery &&
+    previous.libraryDerivedStateSignature().copy(selectedLibrarySearchQuery = selectedLibrarySearchQuery) == signature
 
 private fun AppUiState.libraryShelvesStateSignature(): AppLibraryShelvesStateSignature = AppLibraryShelvesStateSignature(
     selectedSource = selectedSource,

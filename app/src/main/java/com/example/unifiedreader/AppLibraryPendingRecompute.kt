@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class AppLibraryPendingRecompute(
@@ -18,6 +20,11 @@ internal class AppLibraryPendingRecompute(
     private var pendingDerivedKey: Any? = null
     private var pendingShelvesKey: Any? = null
     private var pendingJob: Job? = null
+
+    // One recompute at a time: a superseded one can't be stopped mid-pass (the computers don't check
+    // for cancellation), and two at once would share the computers' caches across threads. A job
+    // superseded while it waits here never starts.
+    private val computeLock = Mutex()
 
     /** A recompute is running for [derivedKey] and [shelvesKey] (null: that part isn't needed). */
     fun covers(
@@ -55,19 +62,21 @@ internal class AppLibraryPendingRecompute(
         var recomputeJob: Job? = null
         recomputeJob = scope.launch(start = CoroutineStart.LAZY) {
             val recomputeStart = System.nanoTime()
-            val computedState = withContext(appDispatchers.default) {
-                AppLibraryComputedState(
-                    derivedState = if (shouldComputeDerived) {
-                        computeDerivedState(baseState)
-                    } else {
-                        null
-                    },
-                    shelvesState = if (shouldComputeShelves) {
-                        computeShelvesState(baseState)
-                    } else {
-                        null
-                    },
-                )
+            val computedState = computeLock.withLock {
+                withContext(appDispatchers.default) {
+                    AppLibraryComputedState(
+                        derivedState = if (shouldComputeDerived) {
+                            computeDerivedState(baseState)
+                        } else {
+                            null
+                        },
+                        shelvesState = if (shouldComputeShelves) {
+                            computeShelvesState(baseState)
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
             if (pendingJob !== recomputeJob) return@launch
             // Opt-in end-to-end timing (see LibraryPerfLog): `adb logcat -s LibraryPerf`.

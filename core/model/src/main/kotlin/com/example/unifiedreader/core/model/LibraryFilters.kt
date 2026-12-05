@@ -163,6 +163,8 @@ fun applyLibrarySearch(
                     item = item,
                     rank = rank,
                     originalIndex = index,
+                    // Worked out once per match, not in every comparison of the sort.
+                    displayLabel = if (tieBreaker == null) item.libraryDisplayLabel() else "",
                 )
             }
         }
@@ -174,6 +176,14 @@ fun applyLibrarySearch(
         .map(LibrarySearchMatch::item)
 }
 
+/**
+ * Normalizes what the library's search compares for each of [items] now, so the first search over
+ * them doesn't pay for it on its first key. Safe from any thread; a book already done costs nothing.
+ */
+fun prepareLibrarySearch(items: List<ReadableItem>) {
+    items.forEach { item -> item.librarySearchFieldsOnce }
+}
+
 private fun librarySearchMatchComparator(
     tieBreaker: Comparator<ReadableItem>?,
 ): Comparator<LibrarySearchMatch> = Comparator { left, right ->
@@ -181,7 +191,7 @@ private fun librarySearchMatchComparator(
         .takeIf { it != 0 }
         ?: tieBreaker?.compare(left.item, right.item)?.takeIf { it != 0 }
         ?: if (tieBreaker == null) {
-            left.item.libraryDisplayLabel().compareTo(right.item.libraryDisplayLabel(), ignoreCase = true)
+            left.displayLabel.compareTo(right.displayLabel, ignoreCase = true)
                 .takeIf { it != 0 }
                 ?: left.originalIndex.compareTo(right.originalIndex)
         } else {
@@ -439,25 +449,33 @@ fun ReadableItemFacetMetadata.libraryFilterTimes(tagKindOf: (String) -> LibraryT
     tags.filter { tag -> tagKindOf(tag) == LibraryTagKind.ERA }
         .map { tag -> libraryEraSlot(tag)?.label ?: tag }
 
-private fun ReadableItem.librarySearchRank(
-    tokens: List<String>,
-    phrase: String,
-): Int? {
-    val primaryValues = listOfNotNull(
+/**
+ * A book's searchable values, normalized ([normalizedSearchText]) and blanks dropped: [primary] its
+ * names (title, label, series), [secondary] its people (authors, issue title), [metadata] the rest
+ * (description, format, volume, publishers, genres, tags, languages).
+ */
+internal class LibrarySearchFields(
+    val primary: Array<String>,
+    val secondary: Array<String>,
+    val metadata: Array<String>,
+)
+
+internal fun ReadableItem.computeLibrarySearchFields(): LibrarySearchFields = LibrarySearchFields(
+    primary = listOfNotNull(
         title,
         libraryDisplayLabel(),
         libraryPrimaryText(),
         comicMetadata?.series,
         bookMetadata?.seriesName,
-    ).normalizedSearchValues()
-    val secondaryValues = listOfNotNull(
+    ).normalizedSearchValues(),
+    secondary = listOfNotNull(
         librarySecondaryText(),
         comicMetadata?.issueTitle,
         bookMetadata?.primaryAuthor(),
     )
         .plus(facetMetadata().authors)
-        .normalizedSearchValues()
-    val metadataValues = listOfNotNull(
+        .normalizedSearchValues(),
+    metadata = listOfNotNull(
         description,
         format.name,
         comicMetadata?.volume,
@@ -467,37 +485,77 @@ private fun ReadableItem.librarySearchRank(
         .plus(facetMetadata().genres)
         .plus(facetMetadata().tags)
         .plus(facetMetadata().languages)
-        .normalizedSearchValues()
+        .normalizedSearchValues(),
+)
 
+private fun ReadableItem.librarySearchRank(
+    tokens: List<String>,
+    phrase: String,
+): Int? {
+    val fields = librarySearchFieldsOnce
+    val primaryValues = fields.primary
     return when {
         primaryValues.any { value -> value == phrase } -> 0
         primaryValues.any { value -> value.containsWordPrefixSequence(tokens) } -> 1
-        primaryValues.any { value -> tokens.all(value::contains) } -> 2
-        secondaryValues.any { value -> tokens.all(value::contains) } -> 3
-        metadataValues.any { value -> tokens.all(value::contains) } -> 4
+        primaryValues.any { value -> value.containsAll(tokens) } -> 2
+        fields.secondary.any { value -> value.containsAll(tokens) } -> 3
+        fields.metadata.any { value -> value.containsAll(tokens) } -> 4
         else -> null
     }
 }
 
-private fun Iterable<String>.normalizedSearchValues(): List<String> = map(String::normalizedSearchText)
-    .filter(String::isNotBlank)
+private fun String.containsAll(tokens: List<String>): Boolean = tokens.all(::contains)
 
+private fun Iterable<String>.normalizedSearchValues(): Array<String> = map(String::normalizedSearchText)
+    .filter(String::isNotBlank)
+    .toTypedArray()
+
+/**
+ * Whether [tokens] start consecutive words of this, in order ("dr ja" in "the strange case of dr
+ * jekyll"). Words are the runs between whitespace. Walks the string in place: it runs for every
+ * book on every key typed, so it makes no lists.
+ */
 private fun String.containsWordPrefixSequence(
     tokens: List<String>,
 ): Boolean {
     if (tokens.isEmpty()) return true
-    val words = split(Whitespace)
-        .filter(String::isNotBlank)
-    if (tokens.size > words.size) return false
-    return words.windowed(tokens.size).any { candidate ->
-        candidate.zip(tokens).all { (word, token) -> word.startsWith(token) }
+    var wordStart = nextWordStart(0)
+    while (wordStart < length) {
+        if (tokensStartWordsAt(wordStart, tokens)) return true
+        wordStart = nextWordStart(wordEnd(wordStart))
     }
+    return false
 }
 
-private data class LibrarySearchMatch(
+/** Whether each of [tokens] starts the next word, from the word at [start] on. */
+private fun String.tokensStartWordsAt(start: Int, tokens: List<String>): Boolean {
+    var wordStart = start
+    for (token in tokens) {
+        if (wordStart >= length) return false
+        val wordEnd = wordEnd(wordStart)
+        if (token.length > wordEnd - wordStart || !regionMatches(wordStart, token, 0, token.length)) return false
+        wordStart = nextWordStart(wordEnd)
+    }
+    return true
+}
+
+private fun String.nextWordStart(from: Int): Int {
+    var index = from
+    while (index < length && this[index].isWhitespace()) index++
+    return index
+}
+
+private fun String.wordEnd(wordStart: Int): Int {
+    var index = wordStart
+    while (index < length && !this[index].isWhitespace()) index++
+    return index
+}
+
+private class LibrarySearchMatch(
     val item: ReadableItem,
     val rank: Int,
     val originalIndex: Int,
+    val displayLabel: String,
 )
 
 private fun String.normalizedSearchText(): String =

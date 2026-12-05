@@ -2,7 +2,13 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -87,6 +93,54 @@ object AppCoverShape {
             }
         }
         drawContent()
+    }
+
+    /**
+     * Clips what follows to [shape], drawn the cheap way. [shape]'s corners differ (2 at the spine, 5 at
+     * the fore-edge), and a rounded rectangle like that is one the GPU can't clip to by itself: the
+     * graphics library drew a coverage mask on the CPU and uploaded it for every draw in every cover,
+     * again on every frame the cover moved, about 16 a frame while the library scrolled, so scrolling
+     * dropped frames. (Two rounded clips one inside the other don't help: the library merges them back
+     * into the same shape.) Here the cover is drawn in two halves, cut down the middle with a hard edge
+     * so every pixel falls in exactly one half at any size or position: the start half is clipped to the
+     * cover rounded only at its start corners, the end half to the cover rounded only at its end corners.
+     * A rectangle with two equal round corners and two square ones is one the GPU clips to directly. The
+     * same outline, edge for edge.
+     */
+    fun Modifier.clipToCoverShape(): Modifier = drawWithCache {
+        val spine = CornerRadius(spineCorner.toPx())
+        val edge = CornerRadius(edgeCorner.toPx())
+        // In right-to-left the spine is on the right.
+        val ltr = layoutDirection == LayoutDirection.Ltr
+        val start = if (ltr) spine else edge
+        val end = if (ltr) edge else spine
+        val seam = size.width / 2f
+        val startCorners = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = 0f, top = 0f, right = size.width, bottom = size.height,
+                    topLeftCornerRadius = start, bottomLeftCornerRadius = start,
+                    topRightCornerRadius = CornerRadius.Zero, bottomRightCornerRadius = CornerRadius.Zero,
+                ),
+            )
+        }
+        val endCorners = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = 0f, top = 0f, right = size.width, bottom = size.height,
+                    topLeftCornerRadius = CornerRadius.Zero, bottomLeftCornerRadius = CornerRadius.Zero,
+                    topRightCornerRadius = end, bottomRightCornerRadius = end,
+                ),
+            )
+        }
+        onDrawWithContent {
+            clipRect(right = seam) {
+                clipPath(startCorners) { this@onDrawWithContent.drawContent() }
+            }
+            clipRect(left = seam) {
+                clipPath(endCorners) { this@onDrawWithContent.drawContent() }
+            }
+        }
     }
 
     // A dark line at the spine, a thin light one beside it, then nothing within the first 9% of the width.

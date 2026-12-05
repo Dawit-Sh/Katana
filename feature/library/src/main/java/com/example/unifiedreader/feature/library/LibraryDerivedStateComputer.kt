@@ -37,6 +37,10 @@ class LibraryDerivedStateComputer @Inject constructor() {
             ): Boolean = size > FACETS_CACHE_LIMIT
         }
 
+    // The last full compute, so a new one hands on its unchanged parts as the same objects.
+    @Volatile
+    private var lastComputed: LibraryDerivedState? = null
+
     fun compute(
         input: LibraryDerivedStateInput,
     ): LibraryDerivedState {
@@ -133,17 +137,21 @@ class LibraryDerivedStateComputer @Inject constructor() {
                 pageCountByItemId = pageCountByItemId,
             )
         }
+        // What came out the same as last time is handed on as last time's object (see [sameAs]).
+        val last = lastComputed
         return LibraryDerivedState(
-            sourceItems = sourceItems,
-            selectedLibraryFilterFacets = selectedLibraryFilterFacets,
-            selectedSourceLibraryTitlesById = sourceIndex.selectedSourceLibraryTitlesById(input.selectedSource),
-            displayProgressByItemId = displayProgressByItemId,
-            displayRatingByItemId = displayRatingByItemId,
-            pageCountByItemId = pageCountByItemId,
-            remoteDownloadActionAvailability = remoteDownloadActionAvailability,
-            visibleItems = visibleItems,
+            sourceItems = sourceItems.sameAs(last?.sourceItems),
+            selectedLibraryFilterFacets = selectedLibraryFilterFacets.sameAs(last?.selectedLibraryFilterFacets),
+            selectedSourceLibraryTitlesById = sourceIndex.selectedSourceLibraryTitlesById(input.selectedSource)
+                .sameAs(last?.selectedSourceLibraryTitlesById),
+            displayProgressByItemId = displayProgressByItemId.sameAs(last?.displayProgressByItemId),
+            displayRatingByItemId = displayRatingByItemId.sameAs(last?.displayRatingByItemId),
+            pageCountByItemId = pageCountByItemId.sameAs(last?.pageCountByItemId),
+            remoteDownloadActionAvailability = remoteDownloadActionAvailability.sameAs(last?.remoteDownloadActionAvailability),
+            visibleItems = visibleItems.sameAs(last?.visibleItems),
             libraryBrowseContextKey = buildLibraryBrowseContextKey(input),
         ).also { derivedState ->
+            lastComputed = derivedState
             derivedStateCache[cacheKey] = derivedState
             LibraryPerfLog.logSince(
                 "derived.compute MISS [${input.selectedSource} sort=${input.selectedLibrarySortMode} paged=${input.pagedGridActive}]",
@@ -629,6 +637,15 @@ private class IdentityBox<T : Any?>(
 
     override fun hashCode(): Int = System.identityHashCode(value)
 }
+
+/**
+ * [previous] when it holds the same as this, else this. The screen checks whether each of these changed
+ * on every update, on the main thread, and two equal copies of a 25,000-book set or map are told apart
+ * only by comparing every entry: each key typed into a search rebuilt the download sets and page counts
+ * (the words don't change them) and those checks walked them all, several times a key. The same object
+ * is told apart at once; the one full comparison is made here, off the main thread.
+ */
+private fun <T : Any> T.sameAs(previous: T?): T = if (previous != null && previous == this) previous else this
 
 private const val DERIVED_STATE_CACHE_LIMIT = 24
 private const val FACETS_CACHE_LIMIT = 24

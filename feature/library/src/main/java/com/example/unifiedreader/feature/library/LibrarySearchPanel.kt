@@ -30,7 +30,9 @@ import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.librarySearchTagSuggestions
+import com.example.unifiedreader.core.model.LibrarySearchTagIndex
+import com.example.unifiedreader.core.model.librarySearchTagIndex
+import com.example.unifiedreader.core.model.prepareLibrarySearch
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -86,12 +88,15 @@ fun LibrarySearchPanel(
     }
     val searching = query.isNotBlank()
     val tagSorting = LocalLibraryTagSorting.current.sortingFor(selectedSource) ?: LibraryTagSorting()
-    val tagSuggestions by produceState(emptyList<LibrarySearchTagSuggestion>(), query, tagPool, tagSorting) {
-        value = if (query.isBlank() || tagPool.isEmpty()) {
-            emptyList()
-        } else {
-            withContext(Dispatchers.Default) { librarySearchTagSuggestions(tagPool, query, tagSorting) }
-        }
+    // The pool's tags are counted once (off the main thread), and each key typed only looks them up:
+    // a pass over every book on every key kept a core busy on a 25,000-book library.
+    val tagIndex by produceState<LibrarySearchTagIndex?>(null, tagPool, tagSorting) {
+        value = if (tagPool.isEmpty()) null else withContext(Dispatchers.Default) { librarySearchTagIndex(tagPool, tagSorting) }
+    }
+    // The search's own work per book is done while the panel opens, not on the first key.
+    LaunchedEffect(tagPool) { withContext(Dispatchers.Default) { prepareLibrarySearch(tagPool) } }
+    val tagSuggestions = remember(query, tagIndex) {
+        if (query.isBlank()) emptyList<LibrarySearchTagSuggestion>() else tagIndex?.suggestions(query).orEmpty()
     }
     val shown = if (searching) results.take(LibrarySearchPanelMaxRows) else emptyList()
     val listState = rememberLazyListState()

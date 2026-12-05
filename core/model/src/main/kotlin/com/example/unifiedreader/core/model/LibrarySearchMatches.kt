@@ -64,19 +64,49 @@ fun librarySearchTagSuggestions(
 ): List<LibrarySearchTagSuggestion> {
     val phrase = searchMatchTokens(query).joinToString(" ")
     if (phrase.length < MinSuggestionLength) return emptyList()
-    val rows = listOf(
-        LibraryBrowseRow.SET_IN,
-        LibraryBrowseRow.WHEN,
-        LibraryBrowseRow.ABOUT,
-        LibraryBrowseRow.GENRE,
-        LibraryBrowseRow.MOOD,
-        LibraryBrowseRow.SHELF,
-    )
+    return libraryTagCounts(items, sorting) { key -> key.startsWithWord(phrase) }.suggestionsFor(phrase, limit)
+}
+
+/**
+ * Every tag, genre, mood and shelf of a list of books with how many books have it, counted once, so
+ * the search's tag suggestions are a look-up on each key typed instead of a pass over every book
+ * ([librarySearchTagSuggestions] gives the same answer).
+ */
+class LibrarySearchTagIndex internal constructor(
+    private val counts: Map<Pair<LibraryBrowseRow, String>, Pair<String, Int>>,
+) {
+    /** The tags [query] names, as [librarySearchTagSuggestions] lists them. */
+    fun suggestions(query: String, limit: Int = 6): List<LibrarySearchTagSuggestion> {
+        val phrase = searchMatchTokens(query).joinToString(" ")
+        if (phrase.length < MinSuggestionLength) return emptyList()
+        return counts.filterKeys { key -> key.second.startsWithWord(phrase) }.suggestionsFor(phrase, limit)
+    }
+}
+
+/** [items]' tags counted for [LibrarySearchTagIndex]; one pass over the books, best off the main thread. */
+fun librarySearchTagIndex(items: List<ReadableItem>, sorting: LibraryTagSorting): LibrarySearchTagIndex =
+    LibrarySearchTagIndex(libraryTagCounts(items, sorting) { true })
+
+private val SuggestionRows = listOf(
+    LibraryBrowseRow.SET_IN,
+    LibraryBrowseRow.WHEN,
+    LibraryBrowseRow.ABOUT,
+    LibraryBrowseRow.GENRE,
+    LibraryBrowseRow.MOOD,
+    LibraryBrowseRow.SHELF,
+)
+
+// Each (row, tag) a book has, counted once per book, the name as first met; in the order first met.
+private inline fun libraryTagCounts(
+    items: List<ReadableItem>,
+    sorting: LibraryTagSorting,
+    keep: (String) -> Boolean,
+): Map<Pair<LibraryBrowseRow, String>, Pair<String, Int>> {
     val counts = linkedMapOf<Pair<LibraryBrowseRow, String>, Pair<String, Int>>()
     items.forEach { item ->
-        rows.forEach { row ->
+        SuggestionRows.forEach { row ->
             item.libraryBrowseValues(row, sorting)
-                .filter { value -> value.searchKey().startsWithWord(phrase) }
+                .filter { value -> keep(value.searchKey()) }
                 .distinctBy { value -> value.searchKey() }
                 .forEach { value ->
                     val key = row to value.searchKey()
@@ -85,7 +115,14 @@ fun librarySearchTagSuggestions(
                 }
         }
     }
-    return counts.map { (key, value) -> LibrarySearchTagSuggestion(LibraryBrowseChip(key.first, value.first), value.second) }
+    return counts
+}
+
+private fun Map<Pair<LibraryBrowseRow, String>, Pair<String, Int>>.suggestionsFor(
+    phrase: String,
+    limit: Int,
+): List<LibrarySearchTagSuggestion> =
+    map { (key, value) -> LibrarySearchTagSuggestion(LibraryBrowseChip(key.first, value.first), value.second) }
         .sortedWith(
             compareBy<LibrarySearchTagSuggestion> { suggestion ->
                 val name = suggestion.chip.value.searchKey()
@@ -97,7 +134,6 @@ fun librarySearchTagSuggestions(
             }.thenByDescending { suggestion -> suggestion.count },
         )
         .take(limit)
-}
 
 private const val MinSuggestionLength = 2
 private const val SnippetMaxLength = 220
