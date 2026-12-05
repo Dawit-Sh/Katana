@@ -44,6 +44,8 @@ internal data class AppCatalogSnapshot(
 )
 
 enum class TopLevelDestination {
+    /** The first screen: what you're reading and how much, PC and phone together (feature:home). */
+    Home,
     Library,
     Lists,
 

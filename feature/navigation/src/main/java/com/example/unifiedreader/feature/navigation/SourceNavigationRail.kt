@@ -21,7 +21,7 @@ fun sourceNavigationUsesRail(): Boolean =
     currentAppWindowWidth() == AppWindowWidth.Expanded && currentAppWindowHeight() != AppWindowHeight.Compact
 
 /**
- * The drawer's destinations as a rail: the sources in the drawer order (the connected servers
+ * The drawer's destinations as a rail: Home, then the sources in the drawer order (the connected servers
  * and Local), "Add" while a server is not connected, then Lists, Bookmarks, My words, Journal and Settings
  * at the bottom.
  */
@@ -77,6 +77,12 @@ fun SourceNavigationRail(
             )
         },
     ) {
+        AppNavigationRailItem(
+            label = "Home",
+            icon = AppIcons.Home,
+            selected = selectedDestination == SourceNavigationDestination.Home,
+            onClick = { onDestinationSelected(SourceNavigationDestination.Home) },
+        )
         sourceOrder.forEach { sourceType ->
             AppNavigationRailItem(
                 label = sourceType.displayName(),

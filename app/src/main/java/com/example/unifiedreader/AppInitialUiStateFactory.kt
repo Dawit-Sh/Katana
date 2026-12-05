@@ -37,7 +37,9 @@ class AppInitialUiStateFactory @Inject constructor(
         val restoredRouteState = activeRouteSnapshot
             ?.let(baseState::withActiveRouteSnapshot)
             ?: baseState
-        return libraryStateRecomputeCoordinator.initialize(restoredRouteState)
+        // Katana starts on Home, unless it starts inside the book that was open (closing it lands on the library).
+        val startState = if (restoredRouteState.activeReader == null) restoredRouteState.copy(topLevel = TopLevelDestination.Home) else restoredRouteState
+        return libraryStateRecomputeCoordinator.initialize(startState)
     }
 
     suspend fun hydrateAfterInitialState() {

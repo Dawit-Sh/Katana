@@ -56,6 +56,40 @@ class AppInitialUiStateFactoryTest {
     }
 
     @Test
+    fun `create starts on home when no book reopens`() {
+        val fixture = AppInitialUiStateFactoryFixture(
+            activeRouteStore = FakeAppActiveRouteStore(
+                AppActiveRouteSnapshot(
+                    topLevel = TopLevelDestination.Journal,
+                    selectedSource = SourceType.LOCAL,
+                ),
+            ),
+        )
+
+        assertEquals(TopLevelDestination.Home, fixture.factory.create().topLevel)
+        assertEquals(TopLevelDestination.Home, AppInitialUiStateFactoryFixture().factory.create().topLevel)
+    }
+
+    @Test
+    fun `create keeps the library under a book that reopens`() {
+        val fixture = AppInitialUiStateFactoryFixture(
+            activeRouteStore = FakeAppActiveRouteStore(
+                AppActiveRouteSnapshot(
+                    topLevel = TopLevelDestination.Library,
+                    selectedSource = SourceType.LOCAL,
+                    readerItemId = "book-1",
+                    readerFormat = FormatType.EPUB,
+                ),
+            ),
+        )
+
+        val state = fixture.factory.create()
+
+        assertEquals(FormatType.EPUB, state.activeReader)
+        assertEquals(TopLevelDestination.Library, state.topLevel)
+    }
+
+    @Test
     fun `create clears stale fallback reader route`() {
         val staleFallbackItem = sampleItem(
             id = "stale-reader-item",

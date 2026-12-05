@@ -52,6 +52,9 @@ sealed interface SourceNavigationDestination {
     data object Settings : SourceNavigationDestination
     data object Journal : SourceNavigationDestination
 
+    /** The first screen: your reading at a glance. */
+    data object Home : SourceNavigationDestination
+
     /** The user's lists and reading orders, from every source. */
     data object Lists : SourceNavigationDestination
 
@@ -213,6 +216,7 @@ private fun DrawerDestinations(
         sideBySide = sideBySide,
         modifier = modifier,
         sources = {
+            Destination(SourceNavigationDestination.Home, "Home", AppIcons.Home)
             DrawerSectionLabel(text = "Sources")
             sourceOrder.forEach { sourceType ->
                 Destination(

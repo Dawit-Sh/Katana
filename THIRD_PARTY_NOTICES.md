@@ -6,6 +6,13 @@ Bundled as `app/src/main/res/font/manrope.ttf` (variable font, weight axis). Cop
 Project Authors (https://github.com/googlefonts/manrope). Licensed under the SIL Open Font License,
 Version 1.1; the full text follows.
 
+## Geist and Geist Mono (Home typeface)
+
+Bundled as `feature/home/src/main/res/font/geist.ttf` and `geist_mono.ttf` (variable fonts, weight axis,
+from the v1.9.2 release of https://github.com/vercel/geist-font; the licence also sits beside them as
+`feature/home/GEIST-OFL.txt`). Copyright 2026 The Geist Project Authors. Licensed under the SIL Open Font
+License, Version 1.1; the full text follows.
+
 ## Material Symbols Rounded (UI icons)
 
 The vector drawables in `core/ui-components/src/main/res/drawable/ic_*.xml` are converted from
@@ -61,6 +68,7 @@ libmobi and KindleUnpack (converting to EPUB) without using their code. MuPDF is
 ---
 
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

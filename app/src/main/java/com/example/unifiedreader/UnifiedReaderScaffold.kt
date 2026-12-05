@@ -460,6 +460,7 @@ fun UnifiedReaderScaffold(
         },
         wordCard = wordCard,
         selectedDestination = when (uiState.topLevel) {
+            TopLevelDestination.Home -> SourceNavigationDestination.Home
             TopLevelDestination.Library -> SourceNavigationDestination.Source(uiState.selectedSource)
             TopLevelDestination.Lists -> SourceNavigationDestination.Lists
             TopLevelDestination.Bookmarks -> SourceNavigationDestination.Bookmarks
@@ -472,6 +473,7 @@ fun UnifiedReaderScaffold(
                 drawerState.close()
             }
             when (destination) {
+                SourceNavigationDestination.Home -> viewModel.onTopLevelSelected(TopLevelDestination.Home)
                 is SourceNavigationDestination.Source -> viewModel.openLibrarySource(destination.sourceType)
                 SourceNavigationDestination.AddSource -> onStartSource(SourceStartRequest(SourceStartMode.AddSource))
                 SourceNavigationDestination.Lists -> viewModel.onTopLevelSelected(TopLevelDestination.Lists)
@@ -530,6 +532,26 @@ fun UnifiedReaderScaffold(
                         modifier = Modifier.fillMaxSize(),
                     ) { topLevel ->
                         when (topLevel) {
+                            TopLevelDestination.Home -> HomeRoute(
+                                uiState = uiState,
+                                viewModel = viewModel,
+                                sessions = (warmJournalSnapshot?.value ?: uiState.journalSnapshot).sessions,
+                                readingGoal = readingGoal,
+                                onReadingGoalChange = onReadingGoalChange,
+                                myWords = myWords,
+                                onOpenTopLevel = { destination ->
+                                    if (destination == TopLevelDestination.Settings) settingsPage = null
+                                    viewModel.onTopLevelSelected(destination)
+                                },
+                                onOpenBookPage = { item ->
+                                    pendingBookPageItemId = item.id
+                                    viewModel.openLibrarySource(item.sourceType)
+                                },
+                                onOpenMenu = openDrawer,
+                                showBottomBar = !sourceNavigationUsesRail(),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+
                             TopLevelDestination.Library -> CompositionLocalProvider(
                                 LocalLibraryPullToRefresh provides libraryPullToRefresh,
                             ) {
@@ -744,6 +766,9 @@ fun UnifiedReaderScaffold(
                             label = "topLevelTopBar",
                         ) { topLevel ->
                             when (topLevel) {
+                                // Home draws its own header (the board's: title, layout button, menu badge).
+                                TopLevelDestination.Home -> Unit
+
                                 TopLevelDestination.Library -> AppBarSwitch(
                                     targetState = activeLibraryShelfBrowser,
                                     contentKey = { browser -> browser?.kind },

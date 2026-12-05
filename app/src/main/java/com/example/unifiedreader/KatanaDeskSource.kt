@@ -279,6 +279,20 @@ internal class KatanaDeskApi(
         return bytes
     }
 
+    /**
+     * Home's figures (the dashboard). With the [etag] of the answer kept on the phone, the desk answers 304 with no
+     * body when nothing changed: then [KatanaDeskDashboardAnswer.body] is null and the kept answer still holds.
+     */
+    suspend fun dashboard(token: String, etag: String?): KatanaDeskDashboardAnswer {
+        val response = http.get("$base$KATANA_DESK_DASHBOARD_PATH") {
+            bearerAuth(token)
+            if (etag != null) header(HttpHeaders.IfNoneMatch, etag)
+        }
+        if (response.status.value == HTTP_NOT_MODIFIED) return KatanaDeskDashboardAnswer(body = null, etag = etag)
+        val body = response.answer("send its Home figures")
+        return KatanaDeskDashboardAnswer(body = body, etag = response.headers[HttpHeaders.ETag])
+    }
+
     private suspend fun HttpResponse.answer(what: String): String {
         answerStatus(what)
         return bodyAsText()
@@ -293,6 +307,7 @@ internal class KatanaDeskApi(
     private companion object {
         const val HTTP_UNAUTHORIZED = 401
         const val HTTP_PARTIAL_CONTENT = 206
+        const val HTTP_NOT_MODIFIED = 304
         const val CHANGES_SLACK_MILLIS = 15_000L
         const val PAGES_WAIT_MILLIS = 60_000L
     }

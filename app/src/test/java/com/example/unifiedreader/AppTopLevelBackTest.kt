@@ -10,8 +10,13 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AppTopLevelBackTest {
     @Test
-    fun `back from the library has nowhere to go`() {
-        assertNull(topLevelBackTarget(TopLevelDestination.Library))
+    fun `back from home has nowhere to go`() {
+        assertNull(topLevelBackTarget(TopLevelDestination.Home))
+    }
+
+    @Test
+    fun `back from the library goes to home`() {
+        assertEquals(TopLevelDestination.Home, topLevelBackTarget(TopLevelDestination.Library))
     }
 
     @Test

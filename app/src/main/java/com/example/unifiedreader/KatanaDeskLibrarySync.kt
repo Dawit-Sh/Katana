@@ -30,6 +30,10 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -297,6 +301,13 @@ class KatanaDeskLibrarySync @Inject constructor(
     private val foreground = MutableStateFlow(false)
     private val libraryCursor = MutableStateFlow(prefs.getLong(KEY_LIBRARY_CURSOR, 0L))
     private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val changeSignals = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Each time the desk's live changes say something moved (a place, the library): Home asks for its figures again. */
+    val changesSeen: SharedFlow<Unit> = changeSignals.asSharedFlow()
+
+    /** Whether Katana is on screen (the live changes run only then). */
+    val onScreen: StateFlow<Boolean> = foreground.asStateFlow()
 
     @OptIn(FlowPreview::class)
     fun start() {
@@ -428,6 +439,7 @@ class KatanaDeskLibrarySync @Inject constructor(
                 prefs.edit().putLong(KEY_CHANGES_CURSOR, changes.nextSince(since)).apply()
                 if (changes.places.isNotEmpty()) takePlaces(changes.places)
                 if (changes.library) requestSync()
+                if (changes.places.isNotEmpty() || changes.library) changeSignals.tryEmit(Unit)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {
