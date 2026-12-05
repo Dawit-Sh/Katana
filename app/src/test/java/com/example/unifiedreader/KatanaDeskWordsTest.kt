@@ -43,6 +43,36 @@ class KatanaDeskWordsTest {
     }
 
     @Test
+    fun aDeskWordInABookThatIsNotHereIsNeverRemovedThere() {
+        // The Prince is on the PC only: its words can't be saved here, so sync after sync they're left alone
+        val prince = word("Romagna", book = "40")
+        val first = planKatanaDeskWords(here = emptyList(), desk = listOf(prince), base = emptyMap(), booksHere = setOf("7"))
+        val next = planKatanaDeskWords(here = emptyList(), desk = listOf(prince), base = first.base, booksHere = setOf("7"))
+
+        assertTrue(first.take.isEmpty() && first.base.isEmpty())
+        assertTrue(next.removeThere.isEmpty() && next.take.isEmpty())
+    }
+
+    @Test
+    fun aBaseLeftByTheOldSyncNoLongerRemovesThem() {
+        // what the old sync left behind: the words in the base, never saved here
+        val prince = word("Romagna", book = "40")
+        val plan = planKatanaDeskWords(here = emptyList(), desk = listOf(prince), base = mapOf(prince.key to prince.look), booksHere = setOf("7"))
+
+        assertTrue(plan.removeThere.isEmpty())
+        assertTrue(plan.base.isEmpty())
+    }
+
+    @Test
+    fun onceTheBookIsHereItsDeskWordsComeAcross() {
+        val prince = word("Romagna", book = "40")
+        val plan = planKatanaDeskWords(here = emptyList(), desk = listOf(prince), base = emptyMap(), booksHere = setOf("7", "40"))
+
+        assertEquals(listOf("Romagna"), plan.take.map { it.word })
+        assertTrue(plan.removeThere.isEmpty())
+    }
+
+    @Test
     fun aRemovalCarriesAcross() {
         val before = word("frost")
         val base = mapOf(before.key to before.look, word("ember").key to word("ember").look)

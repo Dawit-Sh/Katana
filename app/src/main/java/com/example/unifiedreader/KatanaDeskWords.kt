@@ -59,14 +59,19 @@ internal data class KatanaDeskWordPlan(
  * look). A word in [base] missing on one side was removed there, so it goes on the other; a word not in [base] is
  * new and goes across. A word both have that differs: the side that changed it since the last sync wins, and when
  * both did (or it's the first sync), the newer change.
+ *
+ * [booksHere]: the desk's ids of the books this device has. A desk word in any other book can't be saved here, so it
+ * stays out of the plan and out of [base]: before, it went into [base] unsaved, read as "removed here" on the next
+ * sync, and the desk deleted it (his words on The Prince, 2026-12-05).
  */
 internal fun planKatanaDeskWords(
     here: List<KatanaDeskWord>,
     desk: List<KatanaDeskWord>,
     base: Map<String, String>,
+    booksHere: Set<String>? = null,
 ): KatanaDeskWordPlan {
     val mine = here.associateBy { it.key }
-    val theirs = desk.associateBy { it.key }
+    val theirs = desk.filter { booksHere == null || it.deskBookId in booksHere }.associateBy { it.key }
     val planner = KatanaDeskWordPlanner(base)
     (mine.keys + theirs.keys).forEach { key -> planner.decide(key, mine[key], theirs[key]) }
     return planner.plan()
@@ -209,9 +214,9 @@ class KatanaDeskWords @Inject constructor(
         val now = System.currentTimeMillis()
         val here = dao.observeAllWords().first().mapNotNull { saved -> links[saved.itemId]?.let { saved to it } }
         val byKey = here.associate { (saved, book) -> saved.toDeskWord(book, base, now).let { it.key to (saved to it) } }
-        val plan = planKatanaDeskWords(byKey.values.map { it.second }, deskWords, base)
-        if (plan.send.isNotEmpty() || plan.removeThere.isNotEmpty()) client.send(desk, plan.send, plan.removeThere)
         val items = links.entries.associate { (item, book) -> book to item }
+        val plan = planKatanaDeskWords(byKey.values.map { it.second }, deskWords, base, booksHere = items.keys)
+        if (plan.send.isNotEmpty() || plan.removeThere.isNotEmpty()) client.send(desk, plan.send, plan.removeThere)
         plan.removeHere.forEach { word -> byKey[word.key]?.let { dao.deleteWord(it.first.id) } }
         plan.take.forEach { word ->
             items[word.deskBookId]?.let { itemId -> dao.upsertWord(word.toSavedWord(byKey[word.key]?.first, itemId)) }
