@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.common.ApplicationScope
 import com.example.unifiedreader.core.model.AppReadableFormats
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.network.PartialDownloadFile
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
 import com.example.unifiedreader.data.grimmory.KtorGrimmoryApi
@@ -304,7 +305,7 @@ internal class KatanaDeskApi(
         // An answer, not a lost connection (IOException would be): the desk stays online and no other address is tried.
         // The desk says why in its own words ("Drive D: isn't connected…"), and the reader shows them.
         if (!status.isSuccess()) {
-            val words = runCatching { org.json.JSONObject(bodyAsText()).optString("message") }.getOrNull()?.trim().orEmpty()
+            val words = runSuspendCatching { org.json.JSONObject(bodyAsText()).optString("message") }.getOrNull()?.trim().orEmpty()
             throw ServerAnswer(words.ifEmpty { "Katana Desk couldn't $what (${status.value})." })
         }
     }
