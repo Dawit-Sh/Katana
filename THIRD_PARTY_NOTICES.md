@@ -65,6 +65,16 @@ Copyright (c) 2009-2024 Jonathan Hedley.
 MobileRead wiki's MOBI and KF8 pages, the FictionBook 2 schema). It follows the approach of Librera Reader,
 libmobi and KindleUnpack (converting to EPUB) without using their code. MuPDF is not used.
 
+## libarchive (CBR comics in RAR 5)
+
+The app reads RAR 5 comics with libarchive-android 1.1.6 (`me.zhanghai.android.libarchive:library`,
+https://github.com/zhanghai/libarchive-android), Apache License 2.0, Copyright Google LLC. It bundles
+libarchive 3.8.1 (https://github.com/libarchive/libarchive), BSD 2-Clause License, Copyright Tim Kientzle and
+the libarchive contributors, built with libbz2 (bzip2 licence, Copyright Julian Seward), liblzma from XZ Utils
+(BSD Zero Clause License), liblz4 (BSD 2-Clause License, Copyright Yann Collet), libzstd (BSD 3-Clause License,
+Copyright Meta Platforms, Inc.) and libmbedcrypto from Mbed TLS (Apache License 2.0, Copyright The Mbed TLS
+Contributors); zlib is Android's own.
+
 ---
 
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)

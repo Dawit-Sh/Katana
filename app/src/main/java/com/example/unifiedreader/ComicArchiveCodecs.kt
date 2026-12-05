@@ -10,13 +10,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.sha256Hex
-import com.github.junrar.Archive
-import com.github.junrar.rarfile.FileHeader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
@@ -118,9 +115,15 @@ internal object ZipComicArchiveCodec : ComicArchiveCodec {
     }
 }
 
+/**
+ * CBR: a RAR archive, read by [readersFor] its kind. libarchive reads RAR 5 (junrar can't); junrar stays first for
+ * RAR 4, which it reads in full where libarchive can't (solid archives, RAR 1.5/2.0). When the first reader fails,
+ * the other tries. A solid archive's files are extracted once and read from there ([solidArchiveEntryBytes]).
+ */
 internal class RarComicArchiveCodec(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val libArchive: RarArchiveReader = LibArchiveRarReader,
 ) : ComicArchiveCodec {
     override val format: FormatType = FormatType.CBR
 
@@ -131,8 +134,8 @@ internal class RarComicArchiveCodec(
         uri: Uri,
     ): List<String> = runSuspendCatching {
         withContext(ioDispatcher) {
-            readArchiveHeaders(uri)
-                .map(::archiveEntryName)
+            val archiveFile = ensureLocalArchiveFile(uri)
+            firstThatReads(readersFor(archiveFile.rarKind())) { reader -> reader.entries(archiveFile) }
         }
     }.getOrDefault(emptyList())
 
@@ -143,43 +146,21 @@ internal class RarComicArchiveCodec(
     ): ByteArray? = runSuspendCatching {
         withContext(ioDispatcher) {
             val archiveFile = ensureLocalArchiveFile(uri)
-            val archive = Archive(archiveFile)
-            try {
-                val matchingHeader = archive.fileHeaders.firstOrNull { header ->
-                    !header.isDirectory && archiveEntryName(header) == entryName
-                } ?: return@withContext null
-                // A solid file continues the stream of the files before it (see solidArchiveEntryBytes).
-                if (matchingHeader.isSolid) {
-                    return@withContext solidArchiveEntryBytes(
-                        extractionDirectory = solidExtractionDirectory(archiveFile),
-                        entryName = entryName,
-                    ) { output ->
-                        archive.fileHeaders.filterNot(FileHeader::isDirectory).forEach { header ->
-                            output(archiveEntryName(header)).use { stream -> archive.extractFile(header, stream) }
-                        }
-                    }
-                }
-
-                ByteArrayOutputStream().use { output ->
-                    archive.extractFile(matchingHeader, output)
-                    output.toByteArray()
-                }
-            } finally {
-                archive.close()
+            firstThatReads(readersFor(archiveFile.rarKind())) { reader ->
+                reader.entryBytes(archiveFile, entryName) { name, extractAll ->
+                    solidArchiveEntryBytes(
+                        extractionDirectory = solidExtractionDirectory(archiveFile, reader),
+                        entryName = name,
+                        extractAll = extractAll,
+                    )
+                } ?: throw NoSuchElementException("No $entryName in the archive.")
             }
         }
     }.getOrNull()
 
-    private suspend fun readArchiveHeaders(
-        uri: Uri,
-    ): List<FileHeader> = withContext(ioDispatcher) {
-        val archiveFile = ensureLocalArchiveFile(uri)
-        val archive = Archive(archiveFile)
-        try {
-            archive.fileHeaders.filterNot { it.isDirectory }
-        } finally {
-            archive.close()
-        }
+    private fun readersFor(kind: RarKind): List<RarArchiveReader> = when (kind) {
+        RarKind.Rar5, RarKind.Rar5Solid -> listOf(libArchive, JunrarRarReader)
+        RarKind.Rar4, RarKind.Unknown -> listOf(JunrarRarReader, libArchive)
     }
 
     private suspend fun ensureLocalArchiveFile(
@@ -190,17 +171,14 @@ internal class RarComicArchiveCodec(
         suffix = if (matchesFileName(uri.toString())) "cbr" else "archive",
     )
 
-    private fun archiveEntryName(
-        header: FileHeader,
-    ): String = header.fileName?.takeIf { it.isNotBlank() }
-        ?: header.fileNameString
-
-    // Keyed by the archive file and its size and modification time, so a replaced file re-extracts.
+    // Keyed by the archive file, its size and modification time (a replaced file re-extracts), and the reader.
     private fun solidExtractionDirectory(
         archiveFile: File,
+        reader: RarArchiveReader,
     ): File = File(
         File(context.cacheDir, RAR_SOLID_EXTRACTION_CACHE_DIRECTORY),
-        "${archiveFile.absolutePath}:${archiveFile.length()}:${archiveFile.lastModified()}".sha256Hex(),
+        "${archiveFile.absolutePath}:${archiveFile.length()}:${archiveFile.lastModified()}:${reader.javaClass.simpleName}"
+            .sha256Hex(),
     )
 
     companion object {
@@ -214,11 +192,35 @@ internal class RarComicArchiveCodec(
 }
 
 /**
+ * [read] with each of [readers] in turn until one gives an answer. A reader that throws (an archive it can't read,
+ * or libarchive's native library missing on this device) hands over to the next; when none can, the first one's
+ * error is thrown.
+ */
+internal fun <T> firstThatReads(
+    readers: List<RarArchiveReader>,
+    read: (RarArchiveReader) -> T,
+): T {
+    var firstError: Throwable? = null
+    for (reader in readers) {
+        try {
+            return read(reader)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
+            // junrar's and libarchive's own errors, I/O errors, and UnsatisfiedLinkError for a missing native library
+            if (firstError == null) firstError = error
+        }
+    }
+    throw checkNotNull(firstError) { "No RAR reader." }
+}
+
+/**
  * Solid RAR archives compress their files as one stream, so a file decodes only after every file
- * before it, through the same junrar `Archive`; extracting one page from a fresh `Archive` fails its
- * CRC check. The first read of a solid file extracts the whole archive once, in order, into
- * [extractionDirectory] ([extractAll] hands each file's name and gets the stream to write it to);
- * later reads, in any order, come from there. Only the most recent extractions are kept.
+ * before it, through the same open archive; extracting one page from a freshly opened one fails its
+ * CRC check (junrar), or decodes every file before it on each read (libarchive). The first read of a
+ * solid file extracts the whole archive once, in order, into [extractionDirectory] ([extractAll]
+ * hands each file's name and gets the stream to write it to); later reads, in any order, come from
+ * there, by the name as [archiveEntryKey] compares it. Only the most recent extractions are kept.
  */
 internal fun solidArchiveEntryBytes(
     extractionDirectory: File,
@@ -231,7 +233,7 @@ internal fun solidArchiveEntryBytes(
         if (!completeMarker.exists()) {
             extractionDirectory.deleteRecursively()
             extractionDirectory.mkdirs()
-            extractAll { name -> File(extractionDirectory, name.sha256Hex()).outputStream().buffered() }
+            extractAll { name -> File(extractionDirectory, name.archiveEntryKey().sha256Hex()).outputStream().buffered() }
             completeMarker.createNewFile()
             cacheRoot.listFiles { file -> file.isDirectory && file != extractionDirectory }
                 ?.sortedByDescending(File::lastModified)
@@ -239,7 +241,7 @@ internal fun solidArchiveEntryBytes(
                 ?.forEach(File::deleteRecursively)
         }
         extractionDirectory.setLastModified(System.currentTimeMillis())
-        File(extractionDirectory, entryName.sha256Hex()).takeIf(File::isFile)?.readBytes()
+        File(extractionDirectory, entryName.archiveEntryKey().sha256Hex()).takeIf(File::isFile)?.readBytes()
     }
 }
 

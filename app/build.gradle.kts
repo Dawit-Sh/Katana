@@ -118,6 +118,16 @@ androidComponents {
 }
 tasks.named { name -> name == "assembleRelease" }.configureEach { dependsOn(katanaReleaseApks) }
 
+// RarComicArchiveCodecLibArchiveTest reads RAR 5 comics through libarchive on this PC: it needs a Windows build of
+// libarchive's JNI library (archive-jni.dll) in the folder KATANA_HOST_LIBARCHIVE names, and KATANA_RAR5_SAMPLE can
+// name a real RAR 5 comic. Without them those tests are skipped.
+val hostLibArchive = providers.environmentVariable("KATANA_HOST_LIBARCHIVE").orNull
+val rar5Sample = providers.environmentVariable("KATANA_RAR5_SAMPLE").orNull
+tasks.withType<Test>().configureEach {
+    hostLibArchive?.let { folder -> systemProperty("java.library.path", folder) }
+    rar5Sample?.let { file -> systemProperty("katana.rar5.sample", file) }
+}
+
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:ui-theme"))
@@ -162,6 +172,9 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    // CBR: libarchive reads RAR 5, which junrar can't; junrar stays first for RAR 4, which libarchive only partly
+    // reads (not solid archives, nor RAR 1.5/2.0). Each is the other's fallback (RarArchiveReaders.kt).
+    implementation(libs.libarchive)
     implementation(libs.junrar)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.ktor.client.core)
