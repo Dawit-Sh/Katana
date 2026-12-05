@@ -127,8 +127,8 @@ internal class KatanaDeskCatalogPull(
             .mapTo(mutableSetOf()) { bookId -> SourceType.KATANA_DESK.remoteItemId(bookId) }
             .minus(keptIds)
         val libraryNames = storedLibraries() + entries.map { entry -> entry.book.libraryName() }
-        // A page turned on the PC lists its book again (its place moved): its row here is the same, and writing it
-        // would lay its whole library out again. Only rows that differ are written.
+        // A book can come again with its row here the same (what changed isn't kept here): writing it would lay its
+        // whole library out again. Only rows that differ are written.
         val stored = storedItems?.invoke(entries.map { entry -> entry.item.id })?.associateBy(ReadableItem::id).orEmpty()
         val changed = entries.filter { entry -> stored[entry.item.id] != entry.item }
         if (changed.isNotEmpty() || removed.isNotEmpty()) {
@@ -424,6 +424,7 @@ class KatanaDeskLibrarySync @Inject constructor(
                     continue
                 }
                 failures = 0
+                // A full answer (50 places) means more moved: the next look, straight after, brings the rest.
                 prefs.edit().putLong(KEY_CHANGES_CURSOR, changes.nextSince(since)).apply()
                 if (changes.places.isNotEmpty()) takePlaces(changes.places)
                 if (changes.library) requestSync()

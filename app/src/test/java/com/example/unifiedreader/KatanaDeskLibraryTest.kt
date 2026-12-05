@@ -180,11 +180,12 @@ class KatanaDeskLibraryTest {
     }
 
     @Test
-    fun `a full answer goes on from its last place, and a desk that couldn't look is asked again from the same time`() {
+    fun `a full answer goes on from the desk's cursor, and a desk that couldn't look is asked again from the same time`() {
         val places = (1..KATANA_DESK_CHANGES_PLACES_MAX).map { index ->
             KatanaDeskPlace(bookId = "$index", percentage = 10.0, at = 1_000L + index, fromDevice = false)
         }
-        val full = KatanaDeskChanges(cursor = 9_000L, library = false, places = places)
+        // the desk's cursor is just before the last place it listed: the next look brings the rest
+        val full = KatanaDeskChanges(cursor = 1_000L + KATANA_DESK_CHANGES_PLACES_MAX - 1, library = false, places = places)
         assertEquals(1_000L + KATANA_DESK_CHANGES_PLACES_MAX - 1, full.nextSince(since = 500L))
 
         val troubled = parseKatanaDeskChanges("""{"cursor":500,"library":false,"places":[],"problem":"database is locked"}""")

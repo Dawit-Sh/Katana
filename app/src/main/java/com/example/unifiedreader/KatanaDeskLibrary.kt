@@ -68,7 +68,8 @@ internal data class KatanaDeskPlace(
 
 /**
  * What `/changes` answers: the next `since`, whether the library changed, and the places that moved (oldest first,
- * at most [KATANA_DESK_CHANGES_PLACES_MAX]). [problem]: the desk couldn't look (its answer then changes nothing).
+ * at most [KATANA_DESK_CHANGES_PLACES_MAX]; when more moved, its cursor is just before the last one listed, and the
+ * next look, at once, brings the rest). [problem]: the desk couldn't look (its answer then changes nothing).
  */
 internal data class KatanaDeskChanges(
     val cursor: Long,
@@ -80,16 +81,8 @@ internal data class KatanaDeskChanges(
 /** The most places one `/changes` answer lists. */
 internal const val KATANA_DESK_CHANGES_PLACES_MAX = 50
 
-/**
- * The `since` of the next `/changes`. A full answer may have left places out (the desk lists the oldest 50 and still
- * answers with its own time), so the next look goes on from the last place listed instead: a place may then come
- * twice, which changes nothing, but none is missed.
- */
-internal fun KatanaDeskChanges.nextSince(since: Long): Long {
-    if (problem != null) return since
-    val lastAt = places.mapNotNull(KatanaDeskPlace::at).maxOrNull()
-    return if (places.size >= KATANA_DESK_CHANGES_PLACES_MAX && lastAt != null) minOf(cursor, lastAt - 1) else cursor
-}
+/** The `since` of the next `/changes`: the desk's cursor, or the same time again when it couldn't look. */
+internal fun KatanaDeskChanges.nextSince(since: Long): Long = if (problem != null) since else cursor
 
 /** [body] read as a library page; throws when it isn't one, so a broken answer never empties the library here. */
 internal fun parseKatanaDeskLibraryPage(body: String): KatanaDeskLibraryPage {
