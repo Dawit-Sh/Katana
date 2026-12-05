@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.StreamedBookBytes
 import com.example.unifiedreader.feature.reader.core.readerOpenFailureOf
+import com.example.unifiedreader.feature.reader.core.unfinishedDownloadFailure
 import kotlin.coroutines.cancellation.CancellationException
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.asset.Asset
@@ -33,8 +34,8 @@ internal sealed interface EpubPublicationState {
 /**
  * Copies [documentUri] to the reader's own file (converting a MOBI, AZW, AZW3 or FB2 book to EPUB
  * first) and opens it with Readium. A file that can't be copied is gone; one that can't be
- * converted, or that Readium can't open, isn't a book it can read. A book its server streams
- * ([streamed]) isn't copied: Readium reads it by range.
+ * converted, or that Readium can't open, isn't a book it can read (or, when an end of it is empty, an unfinished
+ * download). A book its server streams ([streamed]) isn't copied: Readium reads it by range.
  */
 internal suspend fun openEpubPublication(
     context: Context,
@@ -57,7 +58,8 @@ internal suspend fun openEpubPublication(
         publicationFile,
         FormatHints(mediaTypes = listOf(MediaType.EPUB)),
     ).getOrNull() ?: return EpubPublicationState.Error(ReaderOpenFailure.NotReadable)
-    return readium.open(asset) { ReaderOpenFailure.NotReadable }
+        .orUnfinishedDownload(context, item, documentUri)
+    return readium.open(asset) { ReaderOpenFailure.NotReadable }.orUnfinishedDownload(context, item, documentUri)
 }
 
 /**
@@ -82,8 +84,19 @@ private suspend fun openStreamedEpubPublication(
     val asset = readium.assetRetriever.retrieve(
         resource,
         FormatHints(mediaTypes = listOf(MediaType.EPUB)),
-    ).getOrNull() ?: return EpubPublicationState.Error(failure())
-    return readium.open(asset, failure)
+    ).getOrNull() ?: return EpubPublicationState.Error(failure()).orUnfinishedDownload(context, item, Uri.EMPTY, bytes)
+    return readium.open(asset, failure).orUnfinishedDownload(context, item, Uri.EMPTY, bytes)
+}
+
+/** A book Readium found no book in ([ReaderOpenFailure.NotReadable]) says so when it is an unfinished download. */
+private suspend fun EpubPublicationState.orUnfinishedDownload(
+    context: Context,
+    item: ReadableItem,
+    documentUri: Uri,
+    streamed: StreamedBookBytes? = null,
+): EpubPublicationState {
+    if (this !is EpubPublicationState.Error || failure != ReaderOpenFailure.NotReadable) return this
+    return context.unfinishedDownloadFailure(item, documentUri, streamed)?.let(EpubPublicationState::Error) ?: this
 }
 
 /** Readium's retriever and opener, as the reader opens a book with them. */

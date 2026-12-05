@@ -49,6 +49,11 @@ internal fun rememberComicPagesUnavailableDiagnostic(
 /** What the reader host shows for a comic without pages: the opening while they come, else why not. */
 internal fun ComicPagesUnavailableDiagnostic.openStatus(item: ReadableItem): ReaderOpenStatus = when (kind) {
     ComicPagesUnavailableKind.Loading -> ReaderOpenStatus.Opening(ReaderOpeningStep.Opening)
+    else -> failure?.let(ReaderOpenStatus::Failed) ?: kindStatus(item)
+}
+
+private fun ComicPagesUnavailableDiagnostic.kindStatus(item: ReadableItem): ReaderOpenStatus = when (kind) {
+    ComicPagesUnavailableKind.Loading -> ReaderOpenStatus.Opening(ReaderOpeningStep.Opening)
     ComicPagesUnavailableKind.FileGone -> ReaderOpenStatus.Failed(
         if (item.sourceType == SourceType.LOCAL) ReaderOpenFailure.LocalFileGone else ReaderOpenFailure.DownloadGone,
     )

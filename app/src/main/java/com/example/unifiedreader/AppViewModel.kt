@@ -666,8 +666,9 @@ class AppViewModel @Inject constructor(
 
     fun onDocumentImported(uri: Uri) {
         viewModelScope.launch {
-            val imported = importDocument(uri)
-            toasts.show(if (imported != null) AppToasts.imported(imported) else AppToasts.unreadableFile())
+            val result = importDocumentResult(uri)
+            val imported = result.importedItem
+            toasts.show(if (imported != null) AppToasts.imported(imported) else AppToasts.unreadableFile(result.unreadableReason))
         }
     }
 
@@ -1052,7 +1053,9 @@ class AppViewModel @Inject constructor(
         )
     }
 
-    internal suspend fun importDocument(uri: Uri): ReadableItem? {
+    internal suspend fun importDocument(uri: Uri): ReadableItem? = importDocumentResult(uri).importedItem
+
+    private suspend fun importDocumentResult(uri: Uri): ImportDocumentResult {
         val result = libraryActionsCoordinator.importDocument(uri)
         val importedItem = result.importedItem
         catalogStateCoordinator.updateLibraryState(
@@ -1063,7 +1066,7 @@ class AppViewModel @Inject constructor(
             selectedItemId = importedItem?.id,
             activeReader = importedItem?.format,
         )
-        return importedItem
+        return result
     }
 
     internal suspend fun deleteImportedItem(item: ReadableItem): Boolean {

@@ -8,6 +8,11 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.reader.comics.PersistentComicPagePreviewStore
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
+import com.example.unifiedreader.feature.reader.core.fileNameOf
+import com.example.unifiedreader.feature.reader.core.unfinishedDownloadPart
+import com.example.unifiedreader.feature.reader.core.unfinishedDownloadWords
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -100,6 +105,13 @@ class LocalDocumentRepository private constructor(
             warmImportedCovers(listOf(recordWithCover.id))
         }
         return recordToReadableItem(recordWithCover)
+    }
+
+    // A file a download didn't finish is the one refusal with a fix to tell: download it again.
+    override suspend fun unreadableReason(uri: Uri): String? = withContext(Dispatchers.IO) {
+        context.unfinishedDownloadPart(uri)?.let { part ->
+            unfinishedDownloadWords(context.fileNameOf(uri) ?: uri.lastPathSegment ?: "This file", part)
+        }
     }
 
     override suspend fun removeById(itemId: String): Boolean {

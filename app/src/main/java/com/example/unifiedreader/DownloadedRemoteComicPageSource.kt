@@ -15,7 +15,10 @@ import com.example.unifiedreader.feature.reader.comics.ComicPagesUnavailableDiag
 import com.example.unifiedreader.feature.reader.comics.ComicPagesUnavailableKind
 import com.example.unifiedreader.feature.reader.comics.ComicPageSpec
 import com.example.unifiedreader.feature.reader.comics.PersistentComicPagePreviewStore
+import com.example.unifiedreader.feature.reader.core.MissingPart
+import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
+import com.example.unifiedreader.feature.reader.core.unfinishedDownloadPart
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -111,6 +114,7 @@ class DownloadedRemoteComicPageSource @Inject constructor(
                 if (diagnostic.firstEntryNames.isNotEmpty()) {
                     append(", firstEntries=${diagnostic.firstEntryNames.joinToString(separator = " / ")}")
                 }
+                diagnostic.missingPart?.let { part -> append(", unfinishedDownload=${part.name}") }
             }
             unsupportedFormatMessage?.let { message ->
                 append(", reason=$message")
@@ -120,6 +124,10 @@ class DownloadedRemoteComicPageSource @Inject constructor(
             title = title,
             detail = detail,
             kind = kind,
+            // a download that never finished: the reader names it (its title: the file is kept under Katana's name)
+            failure = archiveDiagnostic?.missingPart
+                ?.takeIf { kind == ComicPagesUnavailableKind.NoPages }
+                ?.let { part -> ReaderOpenFailure.UnfinishedDownload(item.title, part) },
         )
     }
 
@@ -188,6 +196,11 @@ class DownloadedRemoteComicPageSource @Inject constructor(
             allEntryCount = resolvedArchive.allEntries.size,
             imageEntryCount = resolvedArchive.imageEntries.size,
             firstEntryNames = resolvedArchive.allEntries.take(5),
+            missingPart = if (resolvedArchive.imageEntries.isEmpty()) {
+                withContext(appDispatchers.io) { context.unfinishedDownloadPart(uri) }
+            } else {
+                null
+            },
         )
     }
 
@@ -301,6 +314,8 @@ private data class DownloadedComicArchiveDiagnostic(
     val allEntryCount: Int,
     val imageEntryCount: Int,
     val firstEntryNames: List<String>,
+    // asked only when no pages were found: what an unfinished download left out, if that's what it is
+    val missingPart: MissingPart? = null,
 )
 
 private fun ByteArray.toHexString(): String = joinToString(separator = " ") { byte ->

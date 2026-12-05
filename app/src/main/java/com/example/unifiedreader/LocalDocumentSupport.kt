@@ -20,6 +20,9 @@ interface LocalDocumentDataSource {
 
     suspend fun import(uri: android.net.Uri): ReadableItem?
 
+    /** Why the file at [uri], which [import] refused, can't be read, in words for the reader; null when not known. */
+    suspend fun unreadableReason(uri: android.net.Uri): String? = null
+
     suspend fun removeById(itemId: String): Boolean
 
     fun getPageCount(item: ReadableItem): Int

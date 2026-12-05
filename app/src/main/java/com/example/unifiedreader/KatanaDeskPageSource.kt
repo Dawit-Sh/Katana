@@ -9,7 +9,9 @@ import com.example.unifiedreader.feature.reader.comics.ComicPagePrefetchWindow
 import com.example.unifiedreader.feature.reader.comics.ComicPageSpec
 import com.example.unifiedreader.feature.reader.comics.ComicPagesUnavailableDiagnostic
 import com.example.unifiedreader.feature.reader.comics.ComicPagesUnavailableKind
+import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
+import com.example.unifiedreader.feature.reader.core.serverAnswer
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -45,6 +47,9 @@ class KatanaDeskPageSource(
     private val pageLists = ConcurrentHashMap<String, KatanaDeskPages>()
     private val unreachable = ConcurrentHashMap.newKeySet<String>()
 
+    // The desk's own words for why it can't list a comic's pages ("... looks like an unfinished download ...").
+    private val deskSaid = ConcurrentHashMap<String, String>()
+
     private val listing = Mutex()
     private val listFailedAt = ConcurrentHashMap<String, Long>()
 
@@ -73,6 +78,7 @@ class KatanaDeskPageSource(
         val (title, kind) = when {
             item.format !in ComicReaderFormats -> "Katana Desk streams CBZ and CBR comics only" to ComicPagesUnavailableKind.Unsupported
             activeSessionFor(item) == null -> "Katana Desk isn't paired" to ComicPagesUnavailableKind.NotConnected
+            deskSaid.containsKey(item.id) -> "Katana Desk said why it can't list the comic's pages" to ComicPagesUnavailableKind.Unavailable
             item.id in unreachable -> "Katana Desk didn't answer for the comic's pages" to ComicPagesUnavailableKind.Unreachable
             list == null -> "Katana Desk is listing the comic's pages" to ComicPagesUnavailableKind.Loading
             else -> "Katana Desk found no pages in the comic" to ComicPagesUnavailableKind.NoPages
@@ -82,6 +88,7 @@ class KatanaDeskPageSource(
             detail = "itemId=${item.id}, source=${item.sourceType}, format=${item.format}, remoteId=${item.remoteId.orEmpty()}, " +
                 "pages=${list?.count ?: "not listed"}",
             kind = kind,
+            failure = deskSaid[item.id]?.let { words -> ReaderOpenFailure.ServerSaid(SourceType.KATANA_DESK, words) },
         )
     }
 
@@ -134,6 +141,7 @@ class KatanaDeskPageSource(
     override fun clear() {
         pageLists.clear()
         unreachable.clear()
+        deskSaid.clear()
         listFailedAt.clear()
         super.clear()
     }
@@ -148,11 +156,14 @@ class KatanaDeskPageSource(
         try {
             pageLists[item.id] = streams.pageList(item)
             unreachable.remove(item.id)
+            deskSaid.remove(item.id)
             true
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            unreachable += item.id
+            // the desk answered and said why (the file is gone, an unfinished download...), or it didn't answer
+            val words = error.serverAnswer()?.message?.takeIf(String::isNotBlank)
+            if (words != null) deskSaid[item.id] = words else unreachable += item.id
             listFailedAt[item.id] = System.currentTimeMillis()
             onReaderContentFailure(item, error)
             false

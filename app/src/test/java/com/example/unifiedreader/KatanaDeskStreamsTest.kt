@@ -6,6 +6,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.network.buildHttpClient
 import com.example.unifiedreader.feature.reader.comics.ComicPagePrefetchWindow
 import com.example.unifiedreader.feature.reader.comics.ComicPagesUnavailableKind
+import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
+import com.example.unifiedreader.feature.reader.core.reason
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -64,6 +66,9 @@ class KatanaDeskStreamsTest {
                         val index = path.substringAfterLast('/').substringBefore('?').toInt()
                         MockResponse().setHeader("Content-Type", "image/jpeg").setBody(Buffer().write(pageBytes[index]))
                     }
+                    // the desk's own words for a comic it can't open (pages.rs maps the error through why_unreadable)
+                    path == "/katana-sync/v1/books/13/pages" -> MockResponse().setResponseCode(404)
+                        .setBody(org.json.JSONObject(mapOf("status" to 404, "message" to UNFINISHED_WORDS)).toString())
                     else -> MockResponse().setResponseCode(404)
                 }
             }
@@ -276,7 +281,24 @@ class KatanaDeskStreamsTest {
         Thread.sleep(1_100)
         assertEquals(listOf(0, 12), source.observePages(comic).toList().map { it.size })
     }
+
+    @Test
+    fun `a comic the desk can't open shows the desk's own words, not that it didn't answer`() = runBlocking {
+        val store = FakeDeskSessions(session())
+        val source = KatanaDeskPageSource(streams = streams(store), sessionStore = store, scope = scope)
+        val comic = book("13", FormatType.CBZ)
+
+        assertEquals(listOf(0), source.observePages(comic).toList().map { it.size })
+        val diagnostic = source.pagesUnavailableDiagnostic(comic)
+
+        assertEquals(ComicPagesUnavailableKind.Unavailable, diagnostic.kind)
+        assertEquals(ReaderOpenFailure.ServerSaid(SourceType.KATANA_DESK, UNFINISHED_WORDS), diagnostic.failure)
+        assertEquals("Katana Desk says: $UNFINISHED_WORDS", diagnostic.failure?.reason())
+    }
 }
+
+private const val UNFINISHED_WORDS =
+    "UsagiDrop-c13.cbz looks like an unfinished download: its start is empty. Download it again."
 
 /** The desk's session as the app keeps it, in memory. */
 private class FakeDeskSessions(initial: KatanaDeskStoredSession?) : SourceSessionStore<KatanaDeskStoredSession> {

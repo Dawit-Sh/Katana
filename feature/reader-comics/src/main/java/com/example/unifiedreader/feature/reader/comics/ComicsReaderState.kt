@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.curl.PageTurnStyle
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
@@ -303,11 +304,15 @@ enum class ComicPagesUnavailableKind {
     Unavailable,
 }
 
-/** Why a comic has no pages yet, for the log ([title], [detail]) and the reader ([kind]). */
+/**
+ * Why a comic has no pages yet, for the log ([title], [detail]) and the reader ([kind]). [failure], when known, says
+ * it more exactly than [kind] (the server's own words, an unfinished download) and is what the reader shows.
+ */
 data class ComicPagesUnavailableDiagnostic(
     val title: String,
     val detail: String,
     val kind: ComicPagesUnavailableKind = ComicPagesUnavailableKind.Unavailable,
+    val failure: ReaderOpenFailure? = null,
 )
 
 @Stable

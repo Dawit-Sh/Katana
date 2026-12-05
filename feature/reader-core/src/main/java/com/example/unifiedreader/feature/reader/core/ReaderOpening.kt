@@ -40,6 +40,9 @@ sealed interface ReaderOpenFailure {
     /** A server book's download whose file is gone. */
     data object DownloadGone : ReaderOpenFailure
 
+    /** A file whose download didn't finish ([UnfinishedDownload.part] of it is missing), named [fileName]. */
+    data class UnfinishedDownload(val fileName: String, val part: MissingPart) : ReaderOpenFailure
+
     data object NotReadable : ReaderOpenFailure
 
     data object NoComicPages : ReaderOpenFailure
@@ -131,6 +134,7 @@ fun ReaderOpenFailure.reason(): String = when (this) {
     is ReaderOpenFailure.ServerSaid -> "${source.displayName()} says: $words"
     ReaderOpenFailure.LocalFileGone -> "The file was moved or deleted. Import it again from where it is now."
     ReaderOpenFailure.DownloadGone -> "The downloaded file is gone. Download it again."
+    is ReaderOpenFailure.UnfinishedDownload -> unfinishedDownloadWords(fileName, part)
     ReaderOpenFailure.NotReadable -> "This file isn’t a book Katana can read. It may be damaged."
     ReaderOpenFailure.NoComicPages -> "This archive has no pages Katana can show."
     ReaderOpenFailure.NoPdfPages -> "This PDF has no pages."
@@ -155,6 +159,7 @@ fun readerErrorActions(
     canDownloadAgain: Boolean,
 ): List<ReaderErrorAction> {
     val downloadFixes = failure == ReaderOpenFailure.DownloadGone ||
+        failure is ReaderOpenFailure.UnfinishedDownload ||
         failure == ReaderOpenFailure.NotReadable ||
         failure == ReaderOpenFailure.NoComicPages ||
         failure == ReaderOpenFailure.NoPdfPages ||

@@ -14,11 +14,16 @@ internal object AppToasts {
     fun imported(item: ReadableItem): AppToastMessage =
         AppToastMessage(text = "Added to ${item.sourceType.displayName()}", icon = AppToastIcon.Added)
 
-    fun unreadableFile(): AppToastMessage = AppToastMessage(
-        text = "That file isn't a book Katana can open",
-        supportingText = "EPUB, PDF, DjVu, CBZ, CBR, MOBI, AZW, AZW3 or FB2",
-        icon = AppToastIcon.Error,
-    )
+    /** [reason]: why it can't be read, when that's known (an unfinished download), instead of the formats. */
+    fun unreadableFile(reason: String? = null): AppToastMessage = if (reason != null) {
+        AppToastMessage(text = reason, icon = AppToastIcon.Error)
+    } else {
+        AppToastMessage(
+            text = "That file isn't a book Katana can open",
+            supportingText = "EPUB, PDF, DjVu, CBZ, CBR, MOBI, AZW, AZW3 or FB2",
+            icon = AppToastIcon.Error,
+        )
+    }
 
     fun readStatus(markedAsRead: Boolean, count: Int = 1): AppToastMessage {
         val status = if (markedAsRead) "finished" else "unread"

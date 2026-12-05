@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.sha256Hex
+import com.example.unifiedreader.feature.reader.core.MissingPart
+import com.example.unifiedreader.feature.reader.core.unfinishedDownloadPart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +74,9 @@ internal object ZipComicArchiveCodec : ComicArchiveCodec {
                 cacheDirectoryName = ZIP_ARCHIVE_CACHE_DIRECTORY,
                 suffix = if (matchesFileName(uri.toString())) "cbz" else "archive",
             )
+            // An unfinished download whose start never came still has its directory (at the end): its files are
+            // listed, but none of them can be read. It has no pages, and the reader says why.
+            if (archiveFile.unfinishedDownloadPart() == MissingPart.Start) return@withContext emptyList()
             ZipFile(archiveFile).use { zipFile ->
                 buildList {
                     val entries = zipFile.entries()

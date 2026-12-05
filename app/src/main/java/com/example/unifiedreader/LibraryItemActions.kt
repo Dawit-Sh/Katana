@@ -10,6 +10,8 @@ import kotlin.jvm.JvmSuppressWildcards
 
 data class ImportDocumentResult(
     val importedItem: ReadableItem?,
+    /** When nothing was imported: why the file can't be read, if that's known (an unfinished download). */
+    val unreadableReason: String? = null,
 )
 
 class ImportDocumentUseCase @Inject constructor(
@@ -17,9 +19,13 @@ class ImportDocumentUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         uri: Uri,
-    ): ImportDocumentResult = ImportDocumentResult(
-        importedItem = localDocumentRepository.import(uri),
-    )
+    ): ImportDocumentResult {
+        val imported = localDocumentRepository.import(uri)
+        return ImportDocumentResult(
+            importedItem = imported,
+            unreadableReason = if (imported == null) localDocumentRepository.unreadableReason(uri) else null,
+        )
+    }
 }
 
 data class DeleteImportedItemResult(

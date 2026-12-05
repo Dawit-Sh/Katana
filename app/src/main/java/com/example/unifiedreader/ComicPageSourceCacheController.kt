@@ -78,6 +78,7 @@ class CompositeComicPageSource(
                 title = selectedDiagnostic.title,
                 detail = "${selectedDiagnostic.detail}; selectedPageSource=${selectedPageSource.javaClass.simpleName}; " +
                     "downloadedLocalState=${downloadedDiagnostic.title}: ${downloadedDiagnostic.detail}",
+                failure = selectedDiagnostic.failure,
             )
         }
     }

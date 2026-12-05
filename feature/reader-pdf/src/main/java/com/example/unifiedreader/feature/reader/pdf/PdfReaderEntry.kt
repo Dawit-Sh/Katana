@@ -67,6 +67,7 @@ import com.example.unifiedreader.feature.reader.core.readerFileMissingFailure
 import com.example.unifiedreader.feature.reader.core.readerOpenFailureOf
 import com.example.unifiedreader.feature.reader.core.readerTapSide
 import com.example.unifiedreader.feature.reader.core.rememberReaderDocument
+import com.example.unifiedreader.feature.reader.core.unfinishedDownloadFailure
 import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderComfortPreferencesStore
 import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderPageNumberPreferencesStore
 import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderPagesPreferencesStore
@@ -272,14 +273,16 @@ private suspend fun inspectPdfDocument(
         }
     } ?: PdfDocumentInfoState.Error(readerFileMissingFailure(item))
 }.getOrElse { error ->
-    // A file that can't be found is gone; one PdfRenderer refuses is damaged or locked; a streamed one whose
-    // reads failed is its server not answering.
+    // A file that can't be found is gone; one PdfRenderer refuses is an unfinished download when an end of it is
+    // empty, else damaged or locked; a streamed one whose reads failed is its server not answering.
     val said = readerOpenFailureOf(error, item) as? ReaderOpenFailure.ServerSaid
         ?: streamedBooks?.lastProblem(documentUri)?.let { ReaderOpenFailure.ServerSaid(item.sourceType, it) }
     val failure = when {
         said != null -> said
         (streamedBooks?.readFailures(documentUri) ?: 0) > 0 -> ReaderOpenFailure.ServerUnreachable(item.sourceType)
-        else -> readerOpenFailureOf(error, item).takeUnless { it == ReaderOpenFailure.Unknown } ?: ReaderOpenFailure.PdfUnreadable
+        else -> context.unfinishedDownloadFailure(item, documentUri, streamedBooks?.bytes(documentUri))
+            ?: readerOpenFailureOf(error, item).takeUnless { it == ReaderOpenFailure.Unknown }
+            ?: ReaderOpenFailure.PdfUnreadable
     }
     PdfDocumentInfoState.Error(failure)
 }
