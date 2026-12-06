@@ -21,7 +21,7 @@ Once it's installed, Katana updates itself from Settings › About, and an updat
 ## What it does
 
 - Reads your books from Grimmory, and also Kavita and Stump, or from files on your device.
-- EPUB, PDF, comics (CBZ, CBR, CB7 and CBT), MOBI, AZW3, FB2 and DjVu. Katana looks at what a file really is, not only at its name, so a book with the wrong extension (some Kavita and Grimmory downloads) still opens.
+- EPUB, PDF, comics (CBZ, CBR, CB7 and CBT), MOBI, AZW3, FB2 and DjVu. Katana looks at what a comic file really is, not only at its name, so a comic with the wrong extension (some Kavita and Grimmory downloads) still opens.
 - Highlights and notes in four styles, synced both ways with Grimmory, so they show up in its web reader and in
   KOReader too.
 - Your reading place syncs with the server, and books download for offline reading, picking up where they stopped
@@ -48,7 +48,7 @@ Once it's installed, Katana updates itself from Settings › About, and an updat
 
 The bottom bar has five places: **Home**, **Library**, **Notes**, **Words** and **Journal**. Your picture at the top opens the devices sheet and Settings.
 
-- **Home** shows four cards: Today (a ring against your goal), Streak, Time (a small graph of the last days) and Pages.
+- **Home** shows four cards: Today (a ring against your goal), Streak, Time (a small graph of the last days) and Pages. Tap Today to change your daily goal: 10 minutes to 2 hours, or any number of minutes from 5 to 600 in Custom (also in Settings › Reading and the Journal).
 - **Notes:** write a note under a highlight, or at a place in the book with no passage at all. Pick its kind and add #tags. Search finds notes by their words and tags. Views are *By book* (under each chapter, in reading order), *All cards* and *By kind*. You can change the kinds.
 - **Peek** shows a note's passage in its place in the book. It never shows what is ahead of your reading place: that text stays hidden until you get there.
 - **Review** brings back up to three notes a day. **Keep** shows the note again in a month. **Let it go** takes it out of Review (the note stays).
@@ -57,7 +57,7 @@ The bottom bar has five places: **Home**, **Library**, **Notes**, **Words** and 
 
 ### With Katana Desk
 
-Link your phone to [Katana Desk](https://github.com/Dawit-Sh/katana-desk) from the avatar at the top, then Link a device, or from the Desk's own Link a device. Notes go both ways, matched by their own id, so a note is never made twice. Your phone can also read the Desk's Home figures, its Journal, and a spoiler-safe peek, so both apps show the same numbers. The details of what they say to each other are in [docs/sync.md](docs/sync.md).
+Link your phone to [Katana Desk](https://github.com/Dawit-Sh/katana-desk) from the avatar at the top, then Link another device, with the code from the Desk's own Link a device. Notes go both ways, matched by their own id, so a note is never made twice. Your phone can also read the Desk's Home figures, its Journal, and a spoiler-safe peek, so both apps show the same numbers. The details of what they say to each other are in [docs/sync.md](docs/sync.md).
 
 ### Comics and other files
 
