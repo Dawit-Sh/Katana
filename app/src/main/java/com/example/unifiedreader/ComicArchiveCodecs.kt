@@ -197,6 +197,86 @@ internal class RarComicArchiveCodec(
 }
 
 /**
+ * CB7 (a 7-Zip archive) or CBT (a tar archive), read through libarchive, the [format] alone (a tar named .cb7 is the
+ * CBT codec's, which [comicArchiveFormatOf] finds first). 7-Zip packs its files as one stream unless told not to
+ * (solid), so a page decodes only after every file before it, and the archive's headers (packed themselves, at its
+ * end) don't say cheaply whether it is: a CB7's first page read extracts the whole archive once, in order, and every
+ * page comes from there ([solidArchiveEntryBytes]). A tar file keeps its files as they are, so a CBT's pages are read
+ * where they lie.
+ */
+internal class LibArchiveComicArchiveCodec(
+    private val context: Context,
+    override val format: FormatType,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : ComicArchiveCodec {
+    init {
+        require(format == FormatType.CB7 || format == FormatType.CBT) { "libarchive reads CB7 and CBT here, not $format." }
+    }
+
+    private val files: LibArchiveFiles = if (format == FormatType.CB7) SevenZipFiles else TarFiles
+
+    // .cb7 and .7z, .cbt and .tar
+    private val fileNameEndings = if (format == FormatType.CB7) listOf(".cb7", ".7z") else listOf(".cbt", ".tar")
+
+    override fun matchesFileName(fileName: String): Boolean =
+        fileNameEndings.any { ending -> fileName.endsWith(ending, ignoreCase = true) }
+
+    override suspend fun listEntries(
+        context: Context,
+        uri: Uri,
+    ): List<String> = runSuspendCatching {
+        withContext(ioDispatcher) {
+            files.entries(ensureLocalArchiveFile(uri))
+        }
+    }.getOrDefault(emptyList())
+
+    override suspend fun readEntryBytes(
+        context: Context,
+        uri: Uri,
+        entryName: String,
+    ): ByteArray? = runSuspendCatching {
+        withContext(ioDispatcher) {
+            val archiveFile = ensureLocalArchiveFile(uri)
+            if (format == FormatType.CB7) {
+                solidArchiveEntryBytes(
+                    extractionDirectory = solidExtractionDirectory(archiveFile),
+                    entryName = entryName,
+                    extractAll = { output -> files.extractAll(archiveFile, output) },
+                )
+            } else {
+                files.entryBytes(archiveFile, entryName)
+            }
+        }
+    }.getOrNull()
+
+    // A content Uri's archive is copied here first (libarchive reads by path); both codecs share the copy.
+    private suspend fun ensureLocalArchiveFile(
+        uri: Uri,
+    ): File = context.ensureReadableArchiveFile(
+        uri = uri,
+        cacheDirectoryName = LIBARCHIVE_ARCHIVE_CACHE_DIRECTORY,
+        suffix = if (matchesFileName(uri.toString())) format.name.lowercase() else "archive",
+    )
+
+    // Keyed by the archive file, its size and modification time: a replaced file extracts again.
+    private fun solidExtractionDirectory(
+        archiveFile: File,
+    ): File = File(
+        File(context.cacheDir, SEVEN_ZIP_EXTRACTION_CACHE_DIRECTORY),
+        "${archiveFile.absolutePath}:${archiveFile.length()}:${archiveFile.lastModified()}".sha256Hex(),
+    )
+
+    companion object {
+        fun clearLocalArchiveCache(
+            context: Context,
+        ) {
+            context.clearArchiveCache(LIBARCHIVE_ARCHIVE_CACHE_DIRECTORY)
+            context.clearArchiveCache(SEVEN_ZIP_EXTRACTION_CACHE_DIRECTORY)
+        }
+    }
+}
+
+/**
  * [read] with each of [readers] in turn until one gives an answer. A reader that throws (an archive it can't read,
  * or libarchive's native library missing on this device) hands over to the next; when none can, the first one's
  * error is thrown.
@@ -220,7 +300,7 @@ internal fun <T> firstThatReads(
 }
 
 /**
- * Solid RAR archives compress their files as one stream, so a file decodes only after every file
+ * Solid RAR and 7-Zip archives compress their files as one stream, so a file decodes only after every file
  * before it, through the same open archive; extracting one page from a freshly opened one fails its
  * CRC check (junrar), or decodes every file before it on each read (libarchive). The first read of a
  * solid file extracts the whole archive once, in order, into [extractionDirectory] ([extractAll]
@@ -410,6 +490,8 @@ private const val UNKNOWN_SIGNATURE_CACHE_TTL_MS = 60_000L
 private const val ZIP_ARCHIVE_CACHE_DIRECTORY = "comic-zip-archives"
 private const val RAR_ARCHIVE_CACHE_DIRECTORY = "comic-archives"
 private const val RAR_SOLID_EXTRACTION_CACHE_DIRECTORY = "comic-archives-solid"
+private const val LIBARCHIVE_ARCHIVE_CACHE_DIRECTORY = "comic-libarchive-archives"
+private const val SEVEN_ZIP_EXTRACTION_CACHE_DIRECTORY = "comic-archives-7z"
 private const val SOLID_EXTRACTION_COMPLETE_MARKER = ".complete"
 private const val KEPT_SOLID_EXTRACTIONS = 2
 

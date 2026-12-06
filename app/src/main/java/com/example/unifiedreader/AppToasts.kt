@@ -20,7 +20,7 @@ internal object AppToasts {
     } else {
         AppToastMessage(
             text = "That file isn't a book Katana can open",
-            supportingText = "EPUB, PDF, DjVu, CBZ, CBR, MOBI, AZW, AZW3 or FB2",
+            supportingText = "EPUB, PDF, DjVu, CBZ, CBR, CB7, CBT, MOBI, AZW, AZW3 or FB2",
             icon = AppToastIcon.Error,
         )
     }

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,6 +65,7 @@ fun HomeScreen(
     var webBook by rememberSaveable { mutableStateOf<String?>(null) }
     var webWord by rememberSaveable { mutableStateOf<String?>(null) }
     var layoutSheet by rememberSaveable { mutableStateOf(false) }
+    var devicesSheet by rememberSaveable { mutableStateOf(false) }
     var bookSheet by remember { mutableStateOf<HomeBookRef?>(null) }
     // The board counts its headline numbers again when the layout, the period, light / dark or the page changes.
     val countKey = "${model.layout}/$period/$dark/$webOpen"
@@ -103,14 +106,27 @@ fun HomeScreen(
                             },
                             onBook = { bookSheet = it },
                             onLayoutSheet = { layoutSheet = true },
+                            onDevices = { devicesSheet = true },
                             actions = actions,
                         )
                     }
                 }
             }
-            if (showBottomBar) HomeBottomBar(actions)
+            if (showBottomBar) KatanaBottomBar(KatanaTab.Home, actions::openTab)
         }
         if (layoutSheet) LayoutSheet(model, actions, onDismiss = { layoutSheet = false })
+        if (devicesSheet) {
+            DevicesSheet(
+                devices = model.dashboard?.devices.orEmpty(),
+                paired = model.source != HomeSource.Phone,
+                phoneModel = model.deviceModel,
+                phoneId = model.phoneId,
+                phoneNames = model.thisPhoneNames,
+                now = model.nowEpochMillis,
+                actions = actions,
+                onDismiss = { devicesSheet = false },
+            )
+        }
         bookSheet?.let { book -> BookSheet(book, actions, onDismiss = { bookSheet = null }) }
     }
 }
@@ -126,6 +142,7 @@ private fun HomeBody(
     openWeb: (String?) -> Unit,
     onBook: (HomeBookRef) -> Unit,
     onLayoutSheet: () -> Unit,
+    onDevices: () -> Unit,
     actions: HomeActions,
 ) {
     val d = model.dashboard
@@ -133,7 +150,8 @@ private fun HomeBody(
     val fromPhone = source == HomeSource.Phone || source == HomeSource.OlderDesk
     val books = d?.library?.books ?: 0L
     @Composable
-    fun head(title: String, subtitle: String) = HomeHeader(title, subtitle, model.layout, model.initial, onLayoutSheet, actions::openMenu)
+    fun head(title: String, subtitle: String) =
+        HomeHeader(title, subtitle, model.layout, model.initial, onLayoutSheet, onDevices, dark = LocalHomePalette.current.dark, onTheme = actions::toggleTheme)
 
     if (d == null) {
         head(greeting(model.nowEpochMillis), if (source == HomeSource.Loading) "Asking Katana Desk" else "Your reading, PC and phone together")
@@ -165,15 +183,17 @@ private fun HomeBody(
             stale?.let { StaleLine(it.savedAtEpochMillis, model.nowEpochMillis, it.checking, actions::retry) }
             ContinueCard(d.continueBook, big = false, model = model, onOpen = actions::openBook, onDetails = onBook, onLibrary = actions::openLibrary)
             HomeSegments(periods, period, onPeriod)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GoalTile(d.goal.todaySeconds, model.goalMinutes, countKey, { actions.setGoal(nextGoal(model.goalMinutes)) }, Modifier.weight(1f))
-                StreakTile(d.streak, d.lastSevenDays(), countKey, Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FigureTile("Time · ${period.words}", figures.seconds.toDouble(), "$countKey/time", figures.change ?: period.words, noteUp = true, modifier = Modifier.weight(1f)) {
-                    formatSeconds(it.toLong())
+            // The board's four phone cards, each its own picture: the goal ring, four weeks of days, a sparkline, spines.
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                HomeGoalMenu(model.goalMinutes, actions::setGoal, Modifier.weight(1f).fillMaxHeight()) { open ->
+                    TodayCard(d.goal.todaySeconds, model.goalMinutes, countKey, open, Modifier.fillMaxSize())
                 }
-                FigureTile("Pages", figures.pages.toDouble(), "$countKey/pages", figures.pagesNote, noteUp = true, modifier = Modifier.weight(1f)) { formatCount(it) }
+                StreakCard(d, countKey, Modifier.weight(1f).fillMaxHeight())
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                val spark = remember(d, period) { d.sparkOf(period) }
+                TimeCard("Time · ${period.words}", figures.seconds, figures.change, spark, "$countKey/time", Modifier.weight(1f).fillMaxHeight())
+                PagesCard(figures.pages, figures.pagesChange, "$countKey/pages", Modifier.weight(1f).fillMaxHeight())
             }
             SittingsCard(model, titleOf = titleOf, onBook = { onBook(refs[it.bookId] ?: it) }, onDay = onDay)
             wordCard()
@@ -193,7 +213,9 @@ private fun HomeBody(
                 below = bookDays?.let { figures -> @Composable { BookDaysStrip(d.bookDays, figures, d.today, onDay) } },
             )
             OnTheGoCard(d.reading, onBook, actions::openLibrary)
-            GoalRingCard(d.goal.todaySeconds, model.goalMinutes, figures, period, d.streak) { actions.setGoal(nextGoal(model.goalMinutes)) }
+            HomeGoalMenu(model.goalMinutes, actions::setGoal) { open ->
+                GoalRingCard(d.goal.todaySeconds, model.goalMinutes, figures, period, d.streak, open)
+            }
             AlmostCard(d.almostDone, onBook, actions::openBook)
             wordCard()
             if (d.recentlyAdded.isNotEmpty()) {
@@ -206,13 +228,25 @@ private fun HomeBody(
             head("Your reading", "${period.words.replaceFirstChar(Char::uppercase)} · " + if (fromPhone) "on this phone" else "PC and phone together")
             stale?.let { StaleLine(it.savedAtEpochMillis, model.nowEpochMillis, it.checking, actions::retry) }
             HomeSegments(periods, period, onPeriod)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumberTile("Time read", figures.seconds.toDouble(), "", "$countKey/time", figures.change ?: period.words, Modifier.weight(1f)) { formatSeconds(it.toLong()) }
-                NumberTile("Pages", figures.pages.toDouble(), "", "$countKey/pages", figures.pagesNote, Modifier.weight(1f)) { formatCount(it) }
+            // The four figures each with a picture of its own beside it: the period's line, the shelf of pages, the last
+            // four weeks' days, the pile of books finished.
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                val spark = remember(d, period) { d.sparkOf(period) }
+                TimeCard(
+                    "Time read",
+                    figures.seconds,
+                    figures.change,
+                    spark,
+                    "$countKey/time",
+                    Modifier.weight(1f).fillMaxHeight(),
+                    across = period.words,
+                    noteWithoutChange = period.words,
+                )
+                PagesCard(figures.pages, figures.pagesChange, "$countKey/pages", Modifier.weight(1f).fillMaxHeight())
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumberTile("Streak", d.streak.days.toDouble(), "d", "$countKey/streak", if (d.streak.best > 0) "best ${d.streak.best}" else "read today to start one", Modifier.weight(1f)) { formatCount(it) }
-                NumberTile("Finished", figures.finished.toDouble(), "", "$countKey/finished", figures.finishedWords, Modifier.weight(1f)) { formatCount(it) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                StreakCard(d, countKey, Modifier.weight(1f).fillMaxHeight())
+                FinishedCard(figures.finished, figures.finishedWords, d.almostDone.size, "$countKey/finished", Modifier.weight(1f).fillMaxHeight())
             }
             DotsCard(d.dotChart(period), period, onDay, showUnit = false)
             val heat = remember(d) { d.heatGrid(PHONE_HEAT_DAYS) }
@@ -224,37 +258,6 @@ private fun HomeBody(
         }
     }
     if (fromPhone) PairHint(older = source == HomeSource.OlderDesk, onPair = actions::pair)
-}
-
-/** The board's phone tab bar: Home, Library, Lists, Words, Settings. */
-@Composable
-private fun HomeBottomBar(actions: HomeActions) {
-    val p = LocalHomePalette.current
-    Column(modifier = Modifier.fillMaxWidth().background(p.panel2)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
-        Row(modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceAround) {
-            listOf(
-                Triple("dash", "Home", {}),
-                Triple("local", "Library", actions::openLibrary),
-                Triple("lists", "Lists", actions::openLists),
-                Triple("words", "Words", actions::openWords),
-                Triple("set", "Settings", actions::openSettings),
-            ).forEach { (icon, label, go) ->
-                val here = label == "Home"
-                Column(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(enabled = !here, role = Role.Tab, onClickLabel = "Open $label", onClick = go)
-                        .semantics { selected = here }
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    HomeIcon(icon, if (here) p.ink else p.mute, Modifier.size(20.dp))
-                    Text(label, style = sansStyle(10.5.sp, color = if (here) p.ink else p.mute), modifier = Modifier.padding(top = 3.dp))
-                }
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -324,7 +327,7 @@ private fun LayoutSheet(model: HomeUiModel, actions: HomeActions, onDismiss: () 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BookSheet(book: HomeBookRef, actions: HomeActions, onDismiss: () -> Unit) {
+internal fun BookSheet(book: HomeBookRef, actions: HomeActions, onDismiss: () -> Unit) {
     val p = LocalHomePalette.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -343,7 +346,7 @@ private fun BookSheet(book: HomeBookRef, actions: HomeActions, onDismiss: () -> 
                     if (book.author.isNotBlank()) Text(book.author, style = sansStyle(12.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     HomeProgress(book.fraction, Modifier.padding(top = 10.dp, bottom = 6.dp))
                     Text(
-                        if (book.fraction > 0) "${percentOf(book.fraction)}% · ${placeLine(book.fraction, book.page, book.pages)}" else "not started",
+                        if (book.fraction > 0) progressLine(book.fraction, book.page, book.pages) else "not started",
                         style = sansStyle(12.sp, color = p.mute),
                     )
                 }

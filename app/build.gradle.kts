@@ -180,6 +180,8 @@ dependencies {
     implementation(libs.libarchive)
     implementation(libs.junrar)
     implementation(libs.kotlinx.coroutines.core)
+    // Katana Desk's notes (KatanaDeskNotes.kt): already in the app through feature:home, so nothing new ships.
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.client.core)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.hilt.android)

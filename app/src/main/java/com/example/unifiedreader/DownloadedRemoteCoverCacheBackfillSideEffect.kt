@@ -53,10 +53,7 @@ class DownloadedRemoteCoverCacheBackfiller @Inject constructor(
     @ApplicationScope applicationScope: CoroutineScope,
     private val appDispatchers: AppDispatchers = AppDispatchers(),
 ) : DownloadedRemoteCoverBackfiller {
-    private val comicArchiveCodecs = listOf(
-        ZipComicArchiveCodec,
-        RarComicArchiveCodec(context),
-    )
+    private val comicArchiveCodecs = defaultComicArchiveCodecs(context)
     private val deferredBackfillScope = applicationScope + appDispatchers.io
     private val deferredBackfillLock = Any()
     private val deferredBackfillJobsByItemId = mutableMapOf<String, Job>()
@@ -171,7 +168,9 @@ class DownloadedRemoteCoverCacheBackfiller @Inject constructor(
         readerWorkCoordinator.awaitBackgroundWorkAllowed()
         return when (item.format) {
             FormatType.CBZ,
-            FormatType.CBR -> comicCoverBytesFor(item, uri)
+            FormatType.CBR,
+            FormatType.CB7,
+            FormatType.CBT -> comicCoverBytesFor(item, uri)
             FormatType.EPUB -> epubCoverBytesFor(uri)
             FormatType.PDF -> pdfCoverRenderer.coverBytes(uri)
             // Their servers have their covers; these aren't backfilled from the file.
@@ -187,8 +186,9 @@ class DownloadedRemoteCoverCacheBackfiller @Inject constructor(
         item: ReadableItem,
         uri: Uri,
     ): ByteArray? {
-        val preferredCodec = comicArchiveCodecs.firstOrNull { codec -> codec.format == item.format }
-        val codecs = listOfNotNull(preferredCodec) + comicArchiveCodecs.filterNot { codec -> codec === preferredCodec }
+        // the format the file's first bytes say before its label: a Kavita "Archive" comic is labelled CBZ whatever it is
+        val signatureFormat = withContext(appDispatchers.io) { context.comicArchiveFormatAt(uri) }
+        val codecs = comicArchiveCodecs.preferring(signatureFormat, item.format)
         codecs.forEach { codec ->
             readerWorkCoordinator.awaitBackgroundWorkAllowed()
             val coverEntryName = codec.listImageEntries(
@@ -346,6 +346,8 @@ private const val LOG_TAG = "DownloadedCoverBackfill"
 private val BackfillableCoverFormats = setOf(
     FormatType.CBZ,
     FormatType.CBR,
+    FormatType.CB7,
+    FormatType.CBT,
     FormatType.EPUB,
     FormatType.PDF,
 )

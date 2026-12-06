@@ -29,7 +29,8 @@ internal suspend fun Publication.buildEpubBookProgress(): EpubBookProgress {
                 ?: positionMetadataByHref[href]?.progression
         }
         .toChapterMarks()
-    val tocEntries = buildEpubTocEntries(positionMetadataByHref)
+    // A title that names no chapter ("BY" from a title page) gives way to the chapter's own heading.
+    val tocEntries = withChapterNames(buildEpubTocEntries(positionMetadataByHref))
 
     return EpubBookProgress(
         pageCount = pageCount,
@@ -91,11 +92,16 @@ private fun List<Double>.toChapterMarks(): List<Float> =
         .distinct()
         .sorted()
 
-/** The chapter at this place, as the top bar and the page's chapter line name it. */
+/**
+ * The chapter at this place, as the top bar and the page's chapter line name it, and as marks made here keep it. A
+ * title that names no chapter ([isEpubChapterName]: "BY") names none.
+ */
 internal fun List<EpubTocEntry>.currentEpubChapterTitle(
     currentProgress: Double,
     currentHref: String?,
-): String? = epubTocChapterEntry(activeEpubTocEntry(currentProgress = currentProgress, currentHref = currentHref))?.title
+): String? = epubTocChapterEntry(activeEpubTocEntry(currentProgress = currentProgress, currentHref = currentHref))
+    ?.title
+    ?.takeIf(::isEpubChapterName)
 
 internal fun List<EpubTocEntry>.activeEpubTocEntry(
     currentProgress: Double,
@@ -159,7 +165,7 @@ internal fun List<EpubTocEntry>.epubReaderChapterPosition(
     return ReaderChapterPosition(
         index = position.index,
         count = position.count,
-        title = epubTocChapterEntry(active)?.title,
+        title = epubTocChapterEntry(active)?.title?.takeIf(::isEpubChapterName),
         starts = starts.filterNotNull()
             .takeIf { known -> known.size == starts.size && known.zipWithNext().all { (a, b) -> a < b } }
             .orEmpty(),

@@ -13,6 +13,12 @@ enum class SourceType {
 enum class FormatType {
     CBZ,
     CBR,
+
+    /** A comic in a 7-Zip archive (`.cb7`, `.7z`). */
+    CB7,
+
+    /** A comic in a tar archive (`.cbt`, `.tar`). */
+    CBT,
     PDF,
     EPUB,
 

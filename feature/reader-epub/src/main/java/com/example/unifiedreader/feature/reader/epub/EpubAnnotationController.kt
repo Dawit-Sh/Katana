@@ -59,6 +59,12 @@ internal class EpubAnnotationController(
         )
     }
 
+    /** A note with no passage at [locator] (the page on screen): his own idea, kept there. */
+    fun noteHere(locator: Locator?) {
+        val place = locator?.toAnnotationPlace(chapterTitleOf) ?: return
+        editor.startNoteHere(book, place)
+    }
+
     /** The word the Dictionary card shows, null while it is closed. */
     var dictionaryRequest by mutableStateOf<DictionaryRequest?>(null)
 

@@ -56,6 +56,9 @@ enum class TopLevelDestination {
     MyWords,
     Journal,
     Settings,
+
+    /** His cards: the phone's highlights and notes with Katana Desk's, one card each (feature:home NotesScreen). */
+    Notes,
 }
 
 data class AppReaderCompletionState(

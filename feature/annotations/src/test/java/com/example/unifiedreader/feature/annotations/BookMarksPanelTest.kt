@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.annotations
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -66,6 +67,15 @@ class BookMarksPanelTest {
         )
 
         assertEquals("b-b2", rows[bookMarksStartRow(rows, here = 0.4)].key)
+    }
+
+    @Test
+    fun `a top row cut in half where the list stopped at its end moves down to show whole`() {
+        // Opened near the end: the list stopped at its last row with row 6 (a chapter heading) half above the top.
+        assertEquals(6, bookMarksWholeTopRow(firstIndex = 6, firstOffset = 40, atEnd = true))
+        // A whole top row, or a list that can still scroll on, stays where it opened.
+        assertNull(bookMarksWholeTopRow(firstIndex = 6, firstOffset = 0, atEnd = true))
+        assertNull(bookMarksWholeTopRow(firstIndex = 6, firstOffset = 40, atEnd = false))
     }
 
     private fun highlight(id: String, chapter: String, progression: Double) =

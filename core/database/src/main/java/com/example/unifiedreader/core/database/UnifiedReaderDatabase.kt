@@ -83,7 +83,7 @@ import com.example.unifiedreader.core.database.entity.UserListEntryEntity
         ReaderBookmarkEntity::class,
         LocalServerLinkEntity::class,
     ],
-    version = 41,
+    version = 42,
     exportSchema = true,
 )
 abstract class UnifiedReaderDatabase : RoomDatabase() {
@@ -1048,4 +1048,5 @@ internal val allMigrations: Array<Migration> = arrayOf(
     MIGRATION_38_39,
     MIGRATION_39_40,
     MIGRATION_40_41,
+    MIGRATION_41_42,
 )

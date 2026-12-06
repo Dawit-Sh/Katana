@@ -166,6 +166,51 @@ class UnifiedReaderDatabaseSchemaTest {
     }
 
     @Test
+    fun `migration 41 to 42 gives the exported 42 schema, keeps every highlight, and makes the ones with a note ideas`() {
+        val name = "schema-41-42-${System.nanoTime()}"
+        helper.createDatabase(name, 41).use { database ->
+            listOf("h1" to "'my own thought'", "h2" to "NULL", "h3" to "'   '").forEach { (id, note) ->
+                database.execSQL(
+                    """
+                    INSERT INTO reader_highlights (id, itemId, bookTitle, bookAuthor, href, locatorJson, text,
+                        chapterTitle, progression, style, color, note, createdAtEpochMillis, updatedAtEpochMillis,
+                        deleted, syncState, remoteId, remoteCfi)
+                    VALUES ('$id', 'local:document:9', 'Saga', NULL, 'ch1.xhtml', '{}', 'the words', 'One', 0.2,
+                        'HIGHLIGHT', 'YELLOW', $note, 5, 6, 0, 'CLEAN', '12', 'epubcfi(/6/4)')
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        helper.runMigrationsAndValidate(name, 42, true, MIGRATION_41_42).use { database ->
+            database.query(
+                "SELECT id, kind, tags, reviewAtEpochMillis, reviewOut, note, syncState, remoteId, updatedAtEpochMillis " +
+                    "FROM reader_highlights ORDER BY id",
+            ).use { cursor ->
+                val rows = buildList {
+                    while (cursor.moveToNext()) {
+                        add(
+                            listOf(
+                                cursor.getString(0), cursor.getString(1), cursor.getString(2),
+                                if (cursor.isNull(3)) null else cursor.getLong(3), cursor.getInt(4), cursor.getString(5),
+                                cursor.getString(6), cursor.getString(7), cursor.getLong(8),
+                            ),
+                        )
+                    }
+                }
+                assertEquals(
+                    listOf(
+                        listOf("h1", "idea", "", null, 0, "my own thought", "CLEAN", "12", 6L),
+                        listOf("h2", "hl", "", null, 0, null, "CLEAN", "12", 6L),
+                        listOf("h3", "hl", "", null, 0, "   ", "CLEAN", "12", 6L),
+                    ),
+                    rows,
+                )
+            }
+        }
+    }
+
+    @Test
     fun `room opens a version 36 database at the current version with every migration`() {
         val name = "schema-36-current-${System.nanoTime()}"
         helper.createDatabase(name, 36).close()

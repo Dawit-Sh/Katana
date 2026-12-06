@@ -70,7 +70,12 @@ data class AnnotationPlace(
     val progression: Double?,
 )
 
-/** A highlight made on a book's text. */
+/**
+ * A highlight made on a book's text, or a note with no passage (an empty [text]: his own idea at a place). [kind] is
+ * one of his note kinds ([NoteKinds]), [tags] his tags (lowercase, no '#'); Review shows it again at
+ * [reviewAtEpochMillis] (null: due now) unless he let it go ([reviewOut]). [remoteId] is its id on its server (Katana
+ * Desk's numeric id for a Desk book), [waiting] that a change of it hasn't reached that server yet.
+ */
 data class ReaderHighlight(
     val id: String,
     val book: AnnotatedBook,
@@ -81,7 +86,17 @@ data class ReaderHighlight(
     val note: String?,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
-)
+    val kind: String = NoteKinds.PLAIN,
+    val tags: List<String> = emptyList(),
+    val reviewAtEpochMillis: Long? = null,
+    val reviewOut: Boolean = false,
+    val remoteId: String? = null,
+    val waiting: Boolean = false,
+) {
+    /** A note of his own at a place, with no words from the book. */
+    val isNoteOnly: Boolean
+        get() = text.isBlank()
+}
 
 /**
  * A word saved from a book to look up later, with the sentence it came from. [reviewLevel] counts

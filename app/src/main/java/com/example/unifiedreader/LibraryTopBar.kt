@@ -77,6 +77,8 @@ fun LibraryTopBar(
     addingToList: String? = null,
     onDoneAdding: () -> Unit = {},
     onImportLocalFileClick: () -> Unit,
+    // Lists, which live inside Library on the phone (its bottom bar has no Lists tab).
+    onOpenListsClick: (() -> Unit)? = null,
     onLeaveSeries: () -> Unit,
     // Whether the grid has scrolled under the bar.
     scrolled: Boolean = false,
@@ -150,6 +152,7 @@ fun LibraryTopBar(
                                 null
                             },
                             showSelectionTip = showSelectionTip && selectedSource != SourceType.LOCAL,
+                            onOpenLists = onOpenListsClick,
                         )
                     }
                 },

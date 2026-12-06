@@ -40,12 +40,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         item: ReadableItem,
     ): Uri? {
         if (!supports(item)) return null
-        val file = item.documentFile
-        return if (file.isFile && file.length() > 0L) {
-            Uri.fromFile(file)
-        } else {
-            null
-        }
+        return item.storedFile?.let(Uri::fromFile)
     }
 
     final override suspend fun downloadToLocalStorage(
@@ -110,7 +105,8 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         if (!supports(item)) return@withContext false
         val file = item.documentFile
         partialDownloads.forBook(file).delete()
-        val deleted = file.exists() && file.delete()
+        // the old .cbz name too, or the book would still show as downloaded
+        val deleted = listOfNotNull(file, item.legacyDocumentFile).count { it.exists() && it.delete() } > 0
         if (deleted) {
             onStoredDocumentChanged(item)
         }
@@ -143,7 +139,22 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
             File(context.applicationContext.filesDir, storageDirectoryName),
             cacheFileName(item = this, extension = format.name.lowercase()),
         )
+
+    // A CB7 or CBT book downloaded before those formats had their own name was kept under a .cbz name.
+    private val ReadableItem.legacyDocumentFile: File?
+        get() = if (format in LEGACY_CBZ_NAMED_FORMATS) {
+            File(File(context.applicationContext.filesDir, storageDirectoryName), cacheFileName(item = this, extension = LEGACY_ARCHIVE_EXTENSION))
+        } else {
+            null
+        }
+
+    // The downloaded file there is: under the format's own name, else under the old .cbz name.
+    private val ReadableItem.storedFile: File?
+        get() = listOfNotNull(documentFile, legacyDocumentFile).firstOrNull { it.isFile && it.length() > 0L }
 }
+
+private val LEGACY_CBZ_NAMED_FORMATS = setOf(FormatType.CB7, FormatType.CBT)
+private const val LEGACY_ARCHIVE_EXTENSION = "cbz"
 
 private const val PARTIAL_DOWNLOADS_DIRECTORY_NAME = "download-partials"
 

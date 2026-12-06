@@ -84,6 +84,22 @@ class ReaderAnnotationDaoTest {
         assertEquals(listOf("liminal"), dao.observeWords("grimmory:item:1").first().map { it.word })
     }
 
+    @Test
+    fun `a note with no passage the desk removed goes, unless it has a change waiting here or isn't a note`() = runBlocking {
+        val sync = database.readerHighlightSyncDao()
+        fun note(id: String, state: String, remoteId: String?) =
+            highlight(id = id, progression = 0.3, createdAt = 1).copy(text = "", note = "mine", syncState = state, remoteId = remoteId)
+        dao.upsertHighlight(note("sent", state = "CLEAN", remoteId = "12"))
+        dao.upsertHighlight(note("waiting", state = "DIRTY", remoteId = "13"))
+        dao.upsertHighlight(note("never-sent", state = "CLEAN", remoteId = null))
+        dao.upsertHighlight(highlight(id = "passage", progression = 0.4, createdAt = 1).copy(syncState = "CLEAN", remoteId = "14"))
+
+        sync.purgeNotesRemovedOnServer(listOf("sent", "waiting", "never-sent", "passage"))
+
+        assertNull(dao.getHighlight("sent"))
+        assertEquals(listOf("never-sent", "passage", "waiting"), listOf("waiting", "never-sent", "passage").filter { dao.getHighlight(it) != null }.sorted())
+    }
+
     private fun highlight(
         id: String,
         itemId: String = "grimmory:item:1",

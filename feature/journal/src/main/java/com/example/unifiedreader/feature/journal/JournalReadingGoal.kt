@@ -26,6 +26,7 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppMenu
 import com.example.unifiedreader.ui.components.AppMenuChoiceItem
 import com.example.unifiedreader.ui.components.AppMenuHeading
+import com.example.unifiedreader.ui.components.AppNumberDialog
 
 /** The daily goal the Journal's calendars colour their days by, and how to change it (null: not from here). */
 internal data class JournalReadingGoal(
@@ -39,7 +40,10 @@ internal val LocalJournalReadingGoal = compositionLocalOf { JournalReadingGoal()
 internal fun journalReadingDayStep(day: JournalActivityDay, goalMinutes: Int): Int =
     ReadingGoal.step(minutes = day.heatValue, goalMinutes = goalMinutes, read = day.heatValue > 0)
 
-/** "Goal 30 min a day ▾" under the calendars' key: a tap lists the goals to pick from. */
+/**
+ * "Goal 30 min a day ▾" under the calendars' key: a tap lists the goals to pick from, and Custom last, which asks for
+ * the minutes (5 to 600). A goal that isn't one of the choices (a custom one, or the Desk's) is Custom, checked.
+ */
 @Composable
 internal fun JournalGoalPicker(
     goal: JournalReadingGoal,
@@ -49,6 +53,7 @@ internal fun JournalGoalPicker(
 ) {
     val onChange = goal.onChange
     var choosing by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -81,6 +86,29 @@ internal fun JournalGoalPicker(
                         },
                     )
                 }
+                AppMenuChoiceItem(
+                    text = ReadingGoal.customChoice(goal.minutes),
+                    selected = ReadingGoal.isCustom(goal.minutes),
+                    onClick = {
+                        choosing = false
+                        typing = true
+                    },
+                )
+            }
+            if (typing) {
+                AppNumberDialog(
+                    title = GoalCopy.CustomTitle,
+                    initial = goal.minutes.takeIf(ReadingGoal::isCustom)?.toString().orEmpty(),
+                    unit = GoalCopy.Minutes,
+                    hint = ReadingGoal.CUSTOM_RANGE,
+                    confirm = GoalCopy.SetGoal,
+                    accept = ReadingGoal::parseCustom,
+                    onSet = { minutes ->
+                        onChange(minutes)
+                        typing = false
+                    },
+                    onDismissRequest = { typing = false },
+                )
             }
         }
     }
@@ -89,6 +117,9 @@ internal fun JournalGoalPicker(
 internal object GoalCopy {
     const val Heading = "Daily reading goal"
     const val Change = "Change the daily goal"
+    const val CustomTitle = "Your own daily goal"
+    const val Minutes = "min"
+    const val SetGoal = "Set"
 
     fun goal(minutes: Int): String = "Goal ${ReadingGoal.label(minutes)}"
 }

@@ -2,6 +2,9 @@ package com.example.unifiedreader.core.model
 
 import com.example.unifiedreader.journal.ReadingGoal
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadingGoalTest {
@@ -52,5 +55,34 @@ class ReadingGoalTest {
         )
         assertEquals("Under 7.5 min", ReadingGoal.stepNames(15)[1])
         assertEquals(ReadingGoal.STEPS, ReadingGoal.stepNames(45).size)
+    }
+
+    @Test
+    fun `a custom goal is taken from 5 to 600 minutes and nothing else`() {
+        assertEquals(5, ReadingGoal.parseCustom("5"))
+        assertEquals(150, ReadingGoal.parseCustom(" 150 "))
+        assertEquals(600, ReadingGoal.parseCustom("600"))
+        assertNull(ReadingGoal.parseCustom("4"))
+        assertNull(ReadingGoal.parseCustom("0"))
+        assertNull(ReadingGoal.parseCustom("601"))
+        assertNull(ReadingGoal.parseCustom("1000"))
+        assertNull(ReadingGoal.parseCustom(""))
+        assertNull(ReadingGoal.parseCustom("12.5"))
+        assertNull(ReadingGoal.parseCustom("-30"))
+        assertEquals("5 to 600", ReadingGoal.CUSTOM_RANGE)
+    }
+
+    @Test
+    fun `a goal outside the choices is custom, and its choice says its minutes`() {
+        assertTrue(ReadingGoal.isCustom(150))
+        assertTrue(ReadingGoal.isCustom(5))
+        assertFalse(ReadingGoal.isCustom(30))
+        assertFalse(ReadingGoal.isCustom(120))
+        assertEquals("Custom · 150 min a day", ReadingGoal.customChoice(150))
+        assertEquals("Custom…", ReadingGoal.customChoice(30))
+        // A custom goal colours the days as it is: half of 150 is the first step's edge.
+        assertEquals(ReadingGoal.UNDER_HALF, ReadingGoal.step(minutes = 74, goalMinutes = 150))
+        assertEquals(ReadingGoal.UNDER_GOAL, ReadingGoal.step(minutes = 75, goalMinutes = 150))
+        assertEquals(ReadingGoal.GOAL_MET, ReadingGoal.step(minutes = 150, goalMinutes = 150))
     }
 }

@@ -81,6 +81,8 @@ internal class KatanaDeskTally {
 
 /** [server], counting what reaches the desk. */
 internal class CountingHighlightServer(private val server: HighlightServer, private val tally: KatanaDeskTally) : HighlightServer {
+    override val keepsNotesWithoutPassage: Boolean get() = server.keepsNotesWithoutPassage
+
     override suspend fun create(upload: HighlightUpload.Create): HighlightServerAnswer =
         server.create(upload).also { if (it is HighlightServerAnswer.Saved) tally.marksSent++ }
 

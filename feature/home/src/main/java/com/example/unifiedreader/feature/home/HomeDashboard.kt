@@ -47,7 +47,20 @@ data class HomeDashboard(
     val libraryPath: String = "",
     /** The books added last, newest first (the folder check's first fill not counted). */
     val recentlyAdded: List<HomeBook> = emptyList(),
+    // Round 3 (round3-build.md "Data contract"), optional like round 2's.
+    /** His last three kept things, newest first: his own note words or "word · meaning", never a passage. */
+    val keptLatest: List<HomeKeptItem> = emptyList(),
+    /** The desk and the phones paired with it. */
+    val devices: List<HomeDevice> = emptyList(),
+    /** The last seven days against the goal, oldest first: day and seconds read. */
+    val goalDays: List<HomeYearDay> = emptyList(),
 )
+
+/** One of [HomeDashboard.keptLatest]: a note ([isWord] false; [kind] its kind) or a word. */
+data class HomeKeptItem(val isWord: Boolean, val id: String, val kind: String, val text: String, val bookId: String, val chapter: String)
+
+/** A device of [HomeDashboard.devices]: the PC with Katana Desk or a phone paired with it. */
+data class HomeDevice(val id: String, val name: String, val isPc: Boolean, val lastSeenAtEpochMillis: Long?, val online: Boolean)
 
 /** A day of [HomeDashboard.twoWeekHours]: 24 hours of seconds, midnight first. */
 data class HomeHourDay(val date: String, val hours: List<Long>)
@@ -164,6 +177,8 @@ data class HomeLibrary(
     val gone: Long = 0L,
     /** Formats, biggest first: name, how many, bytes. */
     val formats: List<HomeFormatShare> = emptyList(),
+    /** Kinds of book (Fiction, Non-fiction, Comics, Unsorted...), most books first: name, how many, bytes. */
+    val kinds: List<HomeFormatShare> = emptyList(),
 )
 
 data class HomeFormatShare(val name: String, val count: Long, val bytes: Long)

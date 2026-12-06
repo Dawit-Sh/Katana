@@ -1,7 +1,7 @@
 package com.example.unifiedreader.feature.reader.comics
 
 import androidx.compose.runtime.Composable
-import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.ComicReaderFormats
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.annotations.PageBookmarkSources
 import com.example.unifiedreader.feature.reader.core.ReaderChrome
@@ -20,7 +20,7 @@ fun comicsReaderFactory(
     /** Page bookmarks; null keeps the reader without them. */
     bookmarks: PageBookmarkSources? = null,
 ): ReaderScreenFactory {
-    val supportedFormats = setOf(FormatType.CBZ, FormatType.CBR)
+    val supportedFormats = ComicReaderFormats
     return object : ReaderScreenFactory {
         override fun supports(item: ReadableItem): Boolean =
             item.format in supportedFormats

@@ -170,9 +170,17 @@ fun HighlightNoteDialog(
     highlights: List<ReaderHighlight>,
     modifier: Modifier = Modifier,
 ) {
+    editor.noteHere?.let { here ->
+        // A note with no passage opens in the board's sheet look (NoteHereSheet.kt).
+        NoteHereSheet(editor, here, modifier)
+        return
+    }
     val highlightId = editor.editingNoteOf ?: return
     val highlight = highlights.firstOrNull { it.id == highlightId } ?: return
+    val kinds = LocalNoteKinds.current
     var text by rememberSaveable(highlightId) { mutableStateOf(highlight.note.orEmpty()) }
+    var kind by rememberSaveable(highlightId) { mutableStateOf(NoteKinds.known(highlight.kind, kinds)) }
+    var tags by rememberSaveable(highlightId) { mutableStateOf(highlight.tags.joinToString(" ") { "#$it" }) }
     AppDialog(
         onDismissRequest = editor::cancelNote,
         modifier = modifier,
@@ -185,6 +193,7 @@ fun HighlightNoteDialog(
                     maxLines = QuotePreviewLines,
                     overflow = TextOverflow.Ellipsis,
                 )
+                NoteKindChips(kinds = kinds, selected = kind, onSelect = { kind = it })
                 AppTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -192,12 +201,52 @@ fun HighlightNoteDialog(
                     minLines = NoteFieldLines,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                NoteTagsField(value = tags, onValueChange = { tags = it })
             }
         },
         dismissButton = { AppDialogDismissButton(text = HighlightCopy.Cancel, onClick = editor::cancelNote) },
-        confirmButton = { AppDialogConfirmButton(text = HighlightCopy.Save, onClick = { editor.saveNote(highlightId, text) }) },
+        confirmButton = {
+            AppDialogConfirmButton(text = HighlightCopy.Save, onClick = { editor.saveNote(highlightId, text, kind, parseTags(tags)) })
+        },
     )
 }
+
+/** His kinds as chips, each with its colour; one is picked. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NoteKindChips(kinds: List<NoteKind>, selected: String, onSelect: (String) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = HighlightCopy.Kind },
+    ) {
+        kinds.forEach { kind ->
+            AppChip(
+                selected = kind.id == selected,
+                onClick = { onSelect(kind.id) },
+                label = { Text(kind.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = {
+                    Box(modifier = Modifier.size(KindDot).clip(CircleShape).background(kindColor(kind.color)))
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoteTagsField(value: String, onValueChange: (String) -> Unit) {
+    AppTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(HighlightCopy.Tags) },
+        placeholder = { Text(HighlightCopy.TagsPlaceholder) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+internal fun kindColor(hex: String): Color =
+    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Gray)
 
 @Composable
 private fun HighlightColorSwatch(
@@ -224,4 +273,5 @@ private const val NotePreviewLines = 3
 private const val QuotePreviewLines = 4
 private const val NoteFieldLines = 3
 private val SwatchSize = 32.dp
+private val KindDot = 10.dp
 private val SwatchRing = 2.dp

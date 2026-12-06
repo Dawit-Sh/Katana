@@ -166,7 +166,7 @@ class LocalBookFinder(private val context: Context) {
 
 internal fun String.isBookFileName(): Boolean = substringAfterLast('.', "").lowercase() in BookFileExtensions
 
-private val BookFileExtensions = setOf("epub", "pdf", "djvu", "djv", "cbz", "cbr", "mobi", "azw", "azw3", "fb2")
+private val BookFileExtensions = setOf("epub", "pdf", "djvu", "djv", "cbz", "cbr", "cb7", "cbt", "mobi", "azw", "azw3", "fb2")
 
 /** How a picked folder reads in Book folders: "Download/Books" on the phone, "SD card · Books" on a card. */
 internal fun folderLabelOf(treeDocumentId: String): String {

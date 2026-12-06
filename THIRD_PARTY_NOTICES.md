@@ -13,6 +13,13 @@ from the v1.9.2 release of https://github.com/vercel/geist-font; the licence als
 `feature/home/GEIST-OFL.txt`). Copyright 2026 The Geist Project Authors. Licensed under the SIL Open Font
 License, Version 1.1; the full text follows.
 
+## Newsreader (Notes passages)
+
+Bundled as `feature/home/src/main/res/font/newsreader.ttf` (variable font, weight and optical size axes; the same
+file Katana Desk bundles, unpacked from WOFF2; the licence sits beside it as `feature/home/NEWSREADER-OFL.txt`).
+Copyright 2020 The Newsreader Project Authors (https://github.com/productiontype/Newsreader). Licensed under the
+SIL Open Font License, Version 1.1; the full text follows.
+
 ## Material Symbols Rounded (UI icons)
 
 The vector drawables in `core/ui-components/src/main/res/drawable/ic_*.xml` are converted from

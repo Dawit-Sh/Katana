@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import com.example.unifiedreader.feature.annotations.LocalNoteKinds
+import com.example.unifiedreader.feature.annotations.LocalNoteSheetFonts
+import com.example.unifiedreader.feature.home.KatanaNoteSheetFonts
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -196,7 +199,13 @@ fun UnifiedReaderAppContent(
             onBack = viewModel::onBackPressed,
         )
         // One toast state for the app: the shell, a book and every sheet show it where they are.
-        CompositionLocalProvider(LocalAppToastState provides viewModel.toasts) {
+        // His note kinds for the readers' note chips: Katana Desk's when it keeps them, else the phone's own.
+        // The readers' note sheet in the board's Geist, like the card edit sheet in Notes.
+        CompositionLocalProvider(
+            LocalAppToastState provides viewModel.toasts,
+            LocalNoteKinds provides rememberNoteKinds(),
+            LocalNoteSheetFonts provides KatanaNoteSheetFonts,
+        ) {
             AppBackground(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background,

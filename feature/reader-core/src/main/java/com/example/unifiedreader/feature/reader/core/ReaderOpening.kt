@@ -142,7 +142,7 @@ fun ReaderOpenFailure.reason(): String = when (this) {
     ReaderOpenFailure.DjvuUnreadable -> "This DjVu file is damaged."
     ReaderOpenFailure.DrmLocked -> "This Kindle book is locked to its owner’s Kindle (DRM), so Katana can’t open it."
     ReaderOpenFailure.KindleFormatUnsupported -> "This is a newer Kindle format (KFX or Topaz) that Katana can’t read."
-    is ReaderOpenFailure.Unsupported -> "It reads EPUB, MOBI, AZW, AZW3, FB2, PDF, DjVu, CBZ and CBR."
+    is ReaderOpenFailure.Unsupported -> "It reads EPUB, MOBI, AZW, AZW3, FB2, PDF, DjVu, CBZ, CBR, CB7 and CBT."
     ReaderOpenFailure.Unknown -> "Something went wrong while opening it."
 }
 

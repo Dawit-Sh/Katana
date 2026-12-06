@@ -37,6 +37,8 @@ fun AppBookRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
+    // How many lines a long title may take before it is cut (the journal lets it wrap to two).
+    titleMaxLines: Int = 1,
     supporting: @Composable ColumnScope.() -> Unit = {},
     trailing: @Composable RowScope.() -> Unit = {},
     leading: (@Composable RowScope.() -> Unit)? = null,
@@ -57,7 +59,7 @@ fun AppBookRow(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             supporting()

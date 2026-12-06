@@ -40,7 +40,9 @@ internal class LocalCoverCache(
         val coverFileName = runSuspendCatching {
             when (record.format) {
                 FormatType.CBZ,
-                FormatType.CBR -> cacheComicCover(record, forceRefresh)
+                FormatType.CBR,
+                FormatType.CB7,
+                FormatType.CBT -> cacheComicCover(record, forceRefresh)
                 FormatType.EPUB -> cacheEpubCover(record, forceRefresh)
                 FormatType.MOBI,
                 FormatType.AZW,

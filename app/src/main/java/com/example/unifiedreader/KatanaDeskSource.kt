@@ -22,9 +22,14 @@ import io.ktor.client.request.get
 import io.ktor.client.request.head
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.content.TextContent
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -294,6 +299,32 @@ internal class KatanaDeskApi(
         val body = response.answer("send its Home figures")
         return KatanaDeskDashboardAnswer(body = body, etag = response.headers[HttpHeaders.ETag])
     }
+
+    /** His cards changed since [since] (ms; 0 = all), the ones removed, and his kinds (`GET /katana-sync/v1/notes`). */
+    suspend fun notes(token: String, since: Long): String =
+        http.get("$base$KATANA_DESK_NOTES_PATH") {
+            bearerAuth(token)
+            parameter("since", since)
+        }.answer("send your notes")
+
+    /** Changes one card on the desk (`PUT /katana-sync/v1/notes/{uuid}`, only the fields in [json]); the card as saved. */
+    suspend fun changeNote(token: String, uuid: String, json: String): String =
+        http.put("$base$KATANA_DESK_NOTES_PATH/${uuid.encodeURLPathPart()}") {
+            bearerAuth(token)
+            setBody(TextContent(json, ContentType.Application.Json))
+        }.answer("save the note")
+
+    /** The passage of a card in its paragraph, cut where he hasn't read yet (`GET /katana-sync/v1/notes/{uuid}/peek`). */
+    suspend fun peek(token: String, uuid: String): String =
+        http.get("$base$KATANA_DESK_NOTES_PATH/${uuid.encodeURLPathPart()}/peek") { bearerAuth(token) }.answer("show the passage")
+
+    /** The Journal's last [days] days and its Books table for [period] (`GET /katana-sync/v1/journal`). */
+    suspend fun journal(token: String, days: Int, period: String): String =
+        http.get("$base$KATANA_DESK_JOURNAL_PATH") {
+            bearerAuth(token)
+            parameter("days", days)
+            parameter("period", period)
+        }.answer("send the journal")
 
     private suspend fun HttpResponse.answer(what: String): String {
         answerStatus(what)

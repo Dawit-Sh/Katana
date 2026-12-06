@@ -72,11 +72,29 @@ data class HomeUiModel(
     val goalMinutes: Int = 30,
     val wordBooks: List<HomeWordBook> = emptyList(),
     val nowEpochMillis: Long = System.currentTimeMillis(),
-    /** The paired phone's own name as the desk knows it, when known: "last read on <it>". */
-    val phoneName: String = "your phone",
-    /** The round badge in the header: the first letter of the paired name; blank shows the menu mark. */
+    /** This phone's own name as the desk knows it ("samsung SM-A155F"), when known: a book read last there is "this phone". */
+    val phoneName: String = DEFAULT_PHONE_NAME,
+    /** The round badge in the header: the signed-in Grimmory user's initial, else the paired desk's; blank shows the menu mark. */
     val initial: String = "",
+    /** This phone's model ("Galaxy A15"), for the devices sheet. */
+    val deviceModel: String = "",
+    /** This phone's own id with the desk (its pairing), to find it in the desk's list of devices. */
+    val phoneId: String = "",
 )
+
+/** [HomeUiModel.phoneName] when the desk's name for this phone isn't known. */
+const val DEFAULT_PHONE_NAME = "your phone"
+
+/** The names this phone goes by: the desk's ("samsung SM-A155F") and its own ("Galaxy A15"). */
+internal val HomeUiModel.thisPhoneNames: List<String>
+    get() = listOf(phoneName, deviceModel).map(String::trim).filter { it.isNotEmpty() && it != DEFAULT_PHONE_NAME }
+
+/**
+ * Whether [device] of the desk's list is this phone: its own pairing, or one under a name this phone goes by (the desk
+ * keeps a phone's older pairings too, under the same model name).
+ */
+internal fun isThisPhone(device: HomeDevice, phoneId: String, names: Collection<String>): Boolean =
+    !device.isPc && (phoneId.isNotBlank() && device.id == phoneId || names.any { it.equals(device.name.trim(), ignoreCase = true) })
 
 /** What Home's taps do; every tappable thing on it does one of these. */
 interface HomeActions {
@@ -97,6 +115,26 @@ interface HomeActions {
     fun setGoal(minutes: Int)
     fun openWordInBook(word: HomeWord)
     fun reviewWord(word: HomeWord, known: Boolean)
+
+    /** Notes (the bottom bar's third tab). */
+    fun openNotes() = Unit
+
+    /** Home itself, from another tab of the bottom bar. */
+    fun openHome() = Unit
+
+    /** The header's sun / moon: light to dark and back. */
+    fun toggleTheme() = Unit
+
+    /** The bottom bar: Home, Library, Notes, Words, Journal. */
+    fun openTab(tab: KatanaTab) {
+        when (tab) {
+            KatanaTab.Home -> openHome()
+            KatanaTab.Library -> openLibrary()
+            KatanaTab.Notes -> openNotes()
+            KatanaTab.Words -> openWords()
+            KatanaTab.Journal -> openJournal()
+        }
+    }
 
     /** Does nothing: previews and screenshots. */
     object None : HomeActions {
@@ -126,8 +164,3 @@ enum class HomePeriod(val label: String, val words: String) {
     Month("30 days", "last 30 days"),
     Year("Year", "this year"),
 }
-
-/** The goal pill's steps, round and round: a tap moves to the next. */
-internal val GoalSteps = listOf(15, 30, 45, 60)
-
-internal fun nextGoal(minutes: Int): Int = GoalSteps.firstOrNull { it > minutes } ?: GoalSteps.first()

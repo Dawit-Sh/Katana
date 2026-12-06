@@ -130,8 +130,9 @@ internal fun heatSlot(row: Int): String {
 }
 
 /**
- * The board's sittings timeline: one row per day (the last few, today last) with its bar from 6 am to 2 am, PC and
- * phone each in their colour, and the day's total. A tap opens the journal.
+ * The board's sittings timeline: one row per day (the last few, today last) with its bar from 6 am to 2 am (or on to
+ * the hour after the latest sitting, the same for every row), PC and phone each in their colour, and the day's total.
+ * A tap opens the journal.
  */
 @Composable
 internal fun TimelineCard(days: List<HomeSittingDay>, today: String, onDay: () -> Unit) {
@@ -149,6 +150,7 @@ internal fun TimelineCard(days: List<HomeSittingDay>, today: String, onDay: () -
             )
             return@HomeCard
         }
+        val end = barEndMinutes(days.flatMap { it.sittings })
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             days.forEach { day ->
                 val isToday = day.date == today
@@ -159,7 +161,7 @@ internal fun TimelineCard(days: List<HomeSittingDay>, today: String, onDay: () -
                         maxLines = 1,
                         modifier = Modifier.width(TL_DAY),
                     )
-                    SittingsBar(day.sittings, 22.dp, Modifier.weight(1f))
+                    SittingsBar(day.sittings, 22.dp, Modifier.weight(1f), endMinutes = end)
                     Text(
                         formatSeconds(day.seconds),
                         style = monoStyle(12.5.sp, FontWeight.SemiBold),
@@ -170,7 +172,7 @@ internal fun TimelineCard(days: List<HomeSittingDay>, today: String, onDay: () -
                 }
             }
         }
-        Row(modifier = Modifier.padding(start = TL_DAY + 12.dp, end = TL_SUM + 12.dp)) { BarAxis() }
+        Row(modifier = Modifier.padding(start = TL_DAY + 12.dp, end = TL_SUM + 12.dp)) { BarAxis(end) }
     }
 }
 

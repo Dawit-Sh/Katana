@@ -135,6 +135,8 @@ private fun ReadItemRow(
         title = summary.item.displayTitle,
         onClick = onOpen,
         contentPadding = PaddingValues(vertical = 11.dp),
+        // A long title wraps to a second line rather than being cut.
+        titleMaxLines = 2,
         cover = {
             JournalCoverArt(
                 item = summary.item,

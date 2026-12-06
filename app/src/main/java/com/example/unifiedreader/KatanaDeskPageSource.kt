@@ -24,7 +24,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * A desk comic (CBZ, CBR) read a page at a time, the archive staying on the PC: the desk lists its pages and their
+ * A desk comic (CBZ, CBR, CB7, CBT) read a page at a time, the archive staying on the PC: the desk lists its pages and their
  * sizes (`/pages`), then sends each page as it is in the archive. Pages are kept on the disk ([KatanaDeskStreams]) and
  * in memory; a few ahead of the page being read come early, and one behind. A page that can't come (the desk stopped
  * answering at both addresses, twice) says so, and is asked for again when it is shown again.
@@ -76,7 +76,7 @@ class KatanaDeskPageSource(
     ): ComicPagesUnavailableDiagnostic {
         val list = pageLists[item.id]
         val (title, kind) = when {
-            item.format !in ComicReaderFormats -> "Katana Desk streams CBZ and CBR comics only" to ComicPagesUnavailableKind.Unsupported
+            item.format !in ComicReaderFormats -> "Katana Desk streams CBZ, CBR, CB7 and CBT comics only" to ComicPagesUnavailableKind.Unsupported
             activeSessionFor(item) == null -> "Katana Desk isn't paired" to ComicPagesUnavailableKind.NotConnected
             deskSaid.containsKey(item.id) -> "Katana Desk said why it can't list the comic's pages" to ComicPagesUnavailableKind.Unavailable
             item.id in unreachable -> "Katana Desk didn't answer for the comic's pages" to ComicPagesUnavailableKind.Unreachable

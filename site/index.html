@@ -77,6 +77,13 @@
     .desk span { display: block; font-size: 15px; color: var(--quiet); }
     .desk svg { width: 20px; height: 20px; flex: none; margin-left: auto; color: var(--quiet); }
 
+    .shot { margin: 28px 0 0; }
+    .shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+    .shot figcaption { margin: 8px 0 0; font-size: 14px; color: var(--quiet); text-align: center; }
+    .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0 0; }
+    .phones img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+    h3 { margin: 28px 0 6px; font-size: 18px; font-weight: 700; }
+
     .note { margin: 0; }
     footer { margin: 52px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--quiet); }
     footer p { margin: 4px 0; }
@@ -85,6 +92,8 @@
       main { padding-top: 36px; }
       .head img { width: 68px; height: 68px; border-radius: 16px; }
       h1 { font-size: 34px; }
+      .phones { grid-template-columns: 1fr 1fr; }
+      .phones img:last-child { grid-column: 1 / -1; width: 50%; margin: 0 auto; }
     }
   </style>
 </head>
@@ -158,14 +167,36 @@
     <h2>What it does</h2>
     <ul class="features">
       <li>Reads your books from Grimmory, and also Kavita and Stump, or from files on your device.</li>
-      <li>EPUB, PDF, comics (CBZ and CBR), MOBI, AZW3, FB2 and DjVu.</li>
+      <li>EPUB, PDF, comics (CBZ, CBR, CB7 and CBT), MOBI, AZW3, FB2 and DjVu. A book with the wrong extension still opens, because Katana looks at what the file really is.</li>
       <li>Highlights and notes in four styles, synced both ways with Grimmory, so they show up in its web reader and in KOReader too.</li>
       <li>Your reading place syncs with the server, and books download for offline reading, picking up where they stopped if the Wi-Fi drops.</li>
       <li>Save words and go over them as flashcards, or see them as a graph that links words with the same meaning across your books. Bookmark pages, search inside a book, and share a highlight as a quote card, on a colour, the book's cover or a photo of your own.</li>
+      <li>A Home page with today's goal, your streak and how your reading time went, and a pie of your library by kind of book or by the space each format takes.</li>
+      <li>Notes, Review and a Journal, below.</li>
+      <li>Works with Katana Desk: your notes go both ways between your phone and your computer.</li>
+      <li>A light or dark theme from the sun / moon button.</li>
       <li>Export your highlights and notes as Markdown, and back everything up to a file.</li>
       <li>Works away from home too, over something like Tailscale.</li>
       <li>Runs on old Amazon Fire tablets and on new phones alike.</li>
     </ul>
+
+    <h2>Notes, Review and the Journal</h2>
+    <div class="phones">
+      <img src="phone-home.jpg" alt="Home: today's ring, the streak, a graph of reading time and the pages read" width="1080" height="2340" loading="lazy">
+      <img src="phone-notes.jpg" alt="Notes by book: cards under each book's chapters, with their kind and tags" width="1080" height="2340" loading="lazy">
+      <img src="phone-journal.jpg" alt="The Journal: a calendar of reading days and the page for one day" width="1080" height="2340" loading="lazy">
+    </div>
+    <h3>Notes</h3>
+    <ul class="features">
+      <li>Write down what a passage made you think. Give each note a kind (Idea, Inspiration, Interpretation, Question, Fact or Highlight) and #tags, and search them.</li>
+      <li>See them by book (under each chapter, in reading order), as all cards, or by kind. A note can sit at a place in the book with no passage at all.</li>
+      <li>Peek at a note's passage in its place in the book. It never shows you what's ahead of where you are.</li>
+      <li>Export one book, one kind or everything as Markdown, or every card as a CSV.</li>
+    </ul>
+    <h3>Review</h3>
+    <p class="note">Up to three notes come back each day. Keep brings a note back in a month. Let it go takes it out of Review.</p>
+    <h3>Journal</h3>
+    <p class="note">A calendar of the days you read, with a page for each day: a timeline, the books, the notes you kept and the words you looked up. There are also stats for a week, a month or a year, a table of your books, and an export. It shows your own notes and words, never text from a book.</p>
 
     <h2>What it isn't</h2>
     <p class="note">

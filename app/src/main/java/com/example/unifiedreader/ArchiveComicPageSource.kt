@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import android.content.Context
+import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadPriority
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadResult
@@ -173,6 +174,7 @@ abstract class ArchiveComicPageSource internal constructor(
         comicPageLoader.clearAll()
         ZipComicArchiveCodec.clearLocalArchiveCache(context)
         RarComicArchiveCodec.clearLocalArchiveCache(context)
+        LibArchiveComicArchiveCodec.clearLocalArchiveCache(context)
     }
 
     fun trimMemoryCaches(
@@ -181,6 +183,8 @@ abstract class ArchiveComicPageSource internal constructor(
         comicPageLoader.trimMemoryCaches(request)
         if (request.mode == ReaderMemoryTrimMode.ClearAll) {
             ZipComicArchiveCodec.clearLocalArchiveCache(context)
+            // a CB7's one-time extraction is slow to make again: kept until everything goes
+            LibArchiveComicArchiveCodec.clearLocalArchiveCache(context)
         }
         RarComicArchiveCodec.clearLocalArchiveCache(context)
     }
@@ -196,4 +200,6 @@ internal fun defaultComicArchiveCodecs(
 ): List<ComicArchiveCodec> = listOf(
     ZipComicArchiveCodec,
     RarComicArchiveCodec(context),
+    LibArchiveComicArchiveCodec(context, FormatType.CB7),
+    LibArchiveComicArchiveCodec(context, FormatType.CBT),
 )

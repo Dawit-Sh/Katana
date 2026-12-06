@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -82,6 +83,16 @@ internal val HomeMono = FontFamily(
     geist(R.font.geist_mono, FontWeight.SemiBold),
     geist(R.font.geist_mono, FontWeight.Bold),
 )
+
+/** The board's passages on Notes and in the peek: Newsreader (variable, OFL; see THIRD_PARTY_NOTICES.md). */
+internal val HomeSerif = FontFamily(
+    geist(R.font.newsreader, FontWeight.Normal),
+    geist(R.font.newsreader, FontWeight.Medium),
+)
+
+@Composable
+internal fun serifStyle(size: TextUnit, color: Color = LocalHomePalette.current.ink): TextStyle =
+    TextStyle(fontFamily = HomeSerif, fontSize = size, lineHeight = size * SERIF_LINE, color = color)
 
 @OptIn(ExperimentalTextApi::class)
 private fun geist(resId: Int, weight: FontWeight): Font =
@@ -193,18 +204,23 @@ internal fun HomeGhostButton(text: String, onClick: () -> Unit, modifier: Modifi
             .clip(CircleShape)
             .border(1.5.dp, p.line, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
+            // The pill's 8 dp, so the two stand side by side at one height and baseline.
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(text, style = sansStyle(13.5.sp, FontWeight.SemiBold), maxLines = 1)
     }
 }
 
-/** A small chip ("Goal 30 min", a book in the word web), filled when it's the one picked. */
+/**
+ * A small chip ("Goal 30 min", a book in the word web), filled when it's the one picked. Its width has a ceiling so a
+ * long title ellipsizes even in a row that scrolls sideways (unbounded there, a weighted title would get no room).
+ */
 @Composable
 internal fun HomeChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null) {
     val p = LocalHomePalette.current
     Row(
         modifier = modifier
+            .widthIn(max = CHIP_MAX_WIDTH)
             .clip(CircleShape)
             .then(if (selected) Modifier.background(p.ink) else Modifier.border(1.dp, p.line, CircleShape))
             .clickable(role = Role.Button, onClick = onClick)
@@ -323,7 +339,7 @@ internal fun Modifier.wheelScrollsSideways(state: ScrollableState): Modifier = c
 @Composable
 internal fun HomeIcon(name: String, color: Color, modifier: Modifier = Modifier) {
     val path = remember(name) { PathParser().parsePathString(HomeIconPaths[name] ?: HomeIconPaths.getValue("go")).toPath() }
-    val box = if (name == "go" || name == "back" || name == "fwd") 16f else 18f
+    val box = if (name in Box16Icons) 16f else 18f
     Canvas(modifier = modifier) {
         val k = size.minDimension / box
         scale(k, k, pivot = Offset.Zero) {
@@ -347,7 +363,25 @@ internal val HomeIconPaths: Map<String, String> = mapOf(
     "go" to "M5 11 11 5M6 5h5v5",
     "back" to "M10 3 5 8l5 5",
     "fwd" to "M6 3l5 5-5 5",
+    // round 2 and 3 (the board's svgI / svgA paths)
+    "note" to "M4 2.5h7l3 3v10H4zM11 2.5v3h3M6.5 9h5M6.5 12h3.5",
+    "sun" to "M12.4 9a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0zM9 1.5v1.8M9 14.7v1.8M1.5 9h1.8M14.7 9h1.8M3.7 3.7l1.3 1.3M13 13l1.3 1.3M3.7 14.3 5 13M13 5l1.3-1.3",
+    "moon" to "M14.8 11.2A6.3 6.3 0 0 1 6.8 3.2a6.3 6.3 0 1 0 8 8z",
+    "review" to "M13 8A5 5 0 1 1 11.5 4.5M13 2.5v3h-3",
+    "export" to "M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2M3 13.5h10",
+    "search" to "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM11 11l4 4",
+    "pc" to "M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 13 11H3a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 3 2.5zM6 14h4M8 11v3",
+    "phone" to "M6 1.5h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM7 12.3h2",
+    "plus" to "M8 3v10M3 8h10",
+    "eye" to "M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4zM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z",
+    "edit" to "M3 13l1-3.2 6.6-6.6 2.2 2.2L6.2 12z",
+    "close" to "M4 4l8 8M12 4l-8 8",
+    // the first run's choices (firstrun.js I.server, I.away)
+    "server" to "M4 2.7h10a1.3 1.3 0 0 1 1.3 1.3v2.4A1.3 1.3 0 0 1 14 7.7H4a1.3 1.3 0 0 1-1.3-1.3V4A1.3 1.3 0 0 1 4 2.7zM4 10.3h10a1.3 1.3 0 0 1 1.3 1.3V14a1.3 1.3 0 0 1-1.3 1.3H4A1.3 1.3 0 0 1 2.7 14v-2.4A1.3 1.3 0 0 1 4 10.3zM5.4 5.2h.01M5.4 12.9h.01",
+    "away" to "M9 2.2a6.8 6.8 0 1 0 0 13.6A6.8 6.8 0 0 0 9 2.2zM2.2 9h13.6M9 2.2c2 2 2.9 4.3 2.9 6.8S11 13.8 9 15.8C7 13.8 6.1 11.5 6.1 9S7 4.2 9 2.2z",
 )
+
+private val Box16Icons = setOf("go", "back", "fwd", "review", "export", "search", "pc", "phone", "plus", "eye", "edit", "close")
 
 internal fun layoutIcon(layout: HomeLayout): String = when (layout) {
     HomeLayout.Overview -> "overview"
@@ -368,6 +402,9 @@ internal fun pebblePath(outline: List<PebblePoint>, sizePx: Float, pad: Float): 
 
 internal const val PEBBLE_BOX = 200.0
 private const val LINE = 1.3f
+private const val SERIF_LINE = 1.5f
 private const val COUNT_MILLIS = 800
 private const val WHEEL_STEP = 1.6f
 private const val WHEEL_MILLIS = 220
+
+private val CHIP_MAX_WIDTH = 240.dp

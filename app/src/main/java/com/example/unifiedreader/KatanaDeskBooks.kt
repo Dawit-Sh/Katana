@@ -10,6 +10,8 @@ import com.example.unifiedreader.data.grimmory.KtorGrimmoryApi
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.feature.downloads.DownloadQueueOutcome
 import com.example.unifiedreader.feature.downloads.RemoteDownloadQueueController
+import com.example.unifiedreader.feature.reader.core.unfinishedDownloadPart
+import com.example.unifiedreader.feature.reader.core.unfinishedDownloadWords
 import io.ktor.client.HttpClient
 import java.io.File
 import java.io.IOException
@@ -53,7 +55,7 @@ sealed interface KatanaDeskBringing {
 internal const val KATANA_DESK_BRING_TRIES = 3
 
 /** The kinds of book that sync with Katana Desk. */
-internal val KATANA_DESK_FORMATS = setOf(FormatType.EPUB, FormatType.PDF, FormatType.CBZ, FormatType.CBR)
+internal val KATANA_DESK_FORMATS = setOf(FormatType.EPUB, FormatType.PDF, FormatType.CBZ, FormatType.CBR, FormatType.CB7, FormatType.CBT)
 
 /** Where books downloaded from Katana Desk live, in the app's own space (removing the book removes its file). */
 internal const val KATANA_DESK_BOOKS_DIR = "katana-desk-books"
@@ -135,10 +137,12 @@ internal class KatanaDeskBookBringer(
     ): KatanaDeskBringing {
         val file = download(desk, reading, format, progress)
         val item = documents.import(Uri.fromFile(file))
+        // The reason is read from the file before it goes.
+        val notImported = if (item == null) withContext(Dispatchers.IO) { deskBookNotImportedReason(file, reading.fileName, format) } else null
         if (item == null) file.delete()
         val imported = item?.let { documents.getDocumentUri(it) }?.toString()?.let(::fileOfUri)
         return when {
-            item == null -> throw IOException("Katana couldn't open ${reading.title} from the PC.")
+            item == null -> throw IOException(notImported)
             imported == null || imported.canonicalFile != file.canonicalFile -> {
                 // the same file was here under another name after all: that one stays, this copy goes
                 file.delete()
@@ -200,6 +204,22 @@ internal class KatanaDeskBookBringer(
             partial.infoFile.delete()
             target
         }
+    }
+}
+
+/**
+ * Why a book that came from the PC whole (its size and MD5 the desk's) won't go into the Local library, in the
+ * reader's words: the desk answers the same ones (422) for a file it can tell is unfinished, empty or locked. [name]
+ * is the file's name on the PC, when the desk gave it.
+ */
+internal fun deskBookNotImportedReason(file: File, name: String?, format: FormatType): String {
+    val shown = name?.takeIf(String::isNotBlank) ?: file.name
+    val kind = format.name
+    return when {
+        file.length() == 0L -> "$shown is empty (0 bytes), so there's nothing to read. Put a good copy of the book in its place on the PC."
+        else -> file.unfinishedDownloadPart()?.let { part -> unfinishedDownloadWords(shown, part) }
+            ?: "$shown came from the PC whole, but it isn't ${if (kind.first() in "AEIOU") "an" else "a"} $kind this phone can " +
+            "open: the file itself is damaged. Put a good copy of the book in its place on the PC."
     }
 }
 

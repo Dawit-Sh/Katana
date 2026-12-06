@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.example.unifiedreader.core.database.entity.HIGHLIGHT_WAITING
 import com.example.unifiedreader.core.database.entity.ReaderHighlightEntity
 import com.example.unifiedreader.core.database.entity.SavedWordEntity
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +33,24 @@ abstract class ReaderAnnotationDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract fun upsertHighlight(highlight: ReaderHighlightEntity)
+
+    /**
+     * A server's kind, tags and Review place for a card, unless a change of its own is waiting to go (then it keeps
+     * its own); only rows that differ are written. How many changed.
+     */
+    @Query(
+        "UPDATE reader_highlights SET kind = :kind, tags = :tags, reviewAtEpochMillis = :reviewAtEpochMillis, " +
+            "reviewOut = :reviewOut WHERE id = :id AND deleted = 0 AND syncState <> '$HIGHLIGHT_WAITING' AND " +
+            "(kind <> :kind OR tags <> :tags OR reviewOut <> :reviewOut OR " +
+            "reviewAtEpochMillis IS NOT :reviewAtEpochMillis)",
+    )
+    abstract fun takeServerNoteMeta(
+        id: String,
+        kind: String,
+        tags: String,
+        reviewAtEpochMillis: Long?,
+        reviewOut: Boolean,
+    ): Int
 
     /** Removes a highlight from every list; the row stays, marked, until a sync has removed it remotely. */
     @Query(

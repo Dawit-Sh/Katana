@@ -166,7 +166,7 @@ private fun DeviceStartChoices(
     SourceStartChoice(
         icon = SourceType.LOCAL.navigationIcon(),
         title = "Files on this device",
-        supporting = "Import EPUB, PDF, DjVu, CBZ, CBR, MOBI, AZW, AZW3 or FB2 files",
+        supporting = "Import EPUB, PDF, DjVu, CBZ, CBR, CB7, CBT, MOBI, AZW, AZW3 or FB2 files",
         onClick = onImportFile,
     )
 }
@@ -195,7 +195,7 @@ private fun SourceStartChoices(
         )
         AppScreenTitle(text = "Where are your books?")
         SourceStartLead(
-            text = "Katana reads EPUB, PDF, DjVu, comics (CBZ, CBR), MOBI, AZW, AZW3 and FB2 " +
+            text = "Katana reads EPUB, PDF, DjVu, comics (CBZ, CBR, CB7, CBT), MOBI, AZW, AZW3 and FB2 " +
                 "from your own server, your PC or this device.",
         )
         Spacer(modifier = Modifier.height(30.dp))
@@ -436,7 +436,7 @@ private fun SourceType.startChoiceLine(): String = when (this) {
     SourceType.KAVITA -> "Manga, comics and books from a Kavita server"
     SourceType.STUMP -> "Comics, manga and books from a Stump server"
     SourceType.GRIMMORY -> "Books from a Grimmory server"
-    SourceType.LOCAL -> "Import EPUB, PDF, DjVu, CBZ, CBR, MOBI, AZW, AZW3 or FB2 files"
+    SourceType.LOCAL -> "Import EPUB, PDF, DjVu, CBZ, CBR, CB7, CBT, MOBI, AZW, AZW3 or FB2 files"
     SourceType.KATANA_DESK -> "Every book on your PC's Katana Desk, at home or away"
 }
 

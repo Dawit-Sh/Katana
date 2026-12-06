@@ -39,6 +39,8 @@ class KatanaDeskBooksTest {
     private lateinit var server: MockWebServer
     private val requests: Int get() = server.requestCount
     private lateinit var bookFile: File
+    /** The desk's answer for a file it can tell won't open (422 and its words), instead of the file. */
+    private var refusal: String? = null
 
     @Before
     fun startDesk() {
@@ -48,6 +50,8 @@ class KatanaDeskBooksTest {
             override fun dispatch(request: RecordedRequest): MockResponse = when {
                 request.path != "/api/v1/books/7/content" -> MockResponse().setResponseCode(404)
                 request.getHeader("Authorization") != "Bearer token-1" -> MockResponse().setResponseCode(401)
+                refusal != null -> MockResponse().setResponseCode(422).setHeader("Content-Type", "application/json")
+                    .setBody("{\"status\":422,\"message\":\"$refusal\"}")
                 else -> MockResponse().setHeader("ETag", "\"v1\"").setBody(Buffer().write(bookBytes))
             }
         }
@@ -125,6 +129,53 @@ class KatanaDeskBooksTest {
         }
         assertTrue(documents.items.isEmpty())
         assertFalse(File(context.filesDir, KATANA_DESK_BOOKS_DIR).listFiles().orEmpty().any())
+    }
+
+    @Test
+    fun `a file that comes whole but won't import says why, and isn't kept`() = runBlocking {
+        val documents = FakeDocuments(refuses = true)
+        try {
+            bringer(documents).bring(desk, reading(), mutableMapOf(), {}) { _, _ -> }
+            error("a file that won't import was kept")
+        } catch (refused: java.io.IOException) {
+            assertEquals(
+                "Sync: Test Novel?.epub came from the PC whole, but it isn't an EPUB this phone can open: the file itself " +
+                    "is damaged. Put a good copy of the book in its place on the PC.",
+                refused.message,
+            )
+        }
+        assertFalse(File(context.filesDir, KATANA_DESK_BOOKS_DIR).listFiles().orEmpty().any())
+    }
+
+    @Test
+    fun `the desk's own words for a file it can tell won't open are what the phone says`() = runBlocking {
+        refusal = "Sync Test Novel.epub looks like an unfinished download: its end is empty. Download it again."
+        val documents = FakeDocuments()
+        val problem = runCatching { bringer(documents).bring(desk, reading(), mutableMapOf(), {}) { _, _ -> } }.exceptionOrNull()
+        assertEquals(refusal, problem?.message)
+        assertTrue(documents.items.isEmpty())
+    }
+
+    @Test
+    fun `a whole file the phone can't import is named for what it lacks`() {
+        val folder = File(context.cacheDir, "not-imported").apply { mkdirs() }
+        val empty = File(folder, "empty.cbz").apply { writeBytes(ByteArray(0)) }
+        val noStart = File(folder, "zeros.pdf").apply { writeBytes(ByteArray(80_000)) }
+        val cut = File(folder, "cut.cbz").apply { writeBytes(byteArrayOf(0x50, 0x4B, 0x03, 0x04) + Random(3).nextBytes(90_000)) }
+
+        assertEquals(
+            "Comic.cbz is empty (0 bytes), so there's nothing to read. Put a good copy of the book in its place on the PC.",
+            deskBookNotImportedReason(empty, "Comic.cbz", FormatType.CBZ),
+        )
+        assertEquals(
+            "zeros.pdf looks like an unfinished download: its start is empty. Download it again.",
+            deskBookNotImportedReason(noStart, null, FormatType.PDF),
+        )
+        assertEquals(
+            "cut.cbz looks like an unfinished download: its end is missing. Download it again.",
+            deskBookNotImportedReason(cut, " ", FormatType.CBZ),
+        )
+        assertTrue(deskBookNotImportedReason(File(folder, "x.cbr").apply { writeText("not a comic") }, null, FormatType.CBR).contains("isn't a CBR"))
     }
 
     @Test
@@ -211,7 +262,7 @@ class KatanaDeskBooksTest {
     }
 
     /** The Local library: a book is whatever file is imported. */
-    private class FakeDocuments : LocalDocumentDataSource {
+    private class FakeDocuments(private val refuses: Boolean = false) : LocalDocumentDataSource {
         val items = mutableListOf<ReadableItem>()
         val uris = mutableMapOf<String, String>()
         private val state = MutableStateFlow<List<ReadableItem>>(emptyList())
@@ -236,7 +287,7 @@ class KatanaDeskBooksTest {
         override fun getImportedItems(): List<ReadableItem> = items.toList()
 
         // the bringer hands over Android's own file address; its decoded path is the file on any system
-        override suspend fun import(uri: Uri): ReadableItem = add(File(uri.path!!))
+        override suspend fun import(uri: Uri): ReadableItem? = if (refuses) null else add(File(uri.path!!))
 
         override suspend fun removeById(itemId: String): Boolean = items.removeAll { it.id == itemId }
 

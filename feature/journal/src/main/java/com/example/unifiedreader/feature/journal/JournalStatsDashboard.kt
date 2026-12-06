@@ -1,10 +1,13 @@
 package com.example.unifiedreader.feature.journal
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,6 +35,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -44,18 +48,20 @@ import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
 /**
- * One of the journal's panels: the kit's raised panel with the journal's padding. In a row of the
- * journal's grid it fills the height the row gives it; elsewhere it is as tall as its content.
+ * One of the journal's panels: the kit's raised panel with the journal's padding, edged with a hairline in the
+ * outline colour (Katana's card line). In a row of the journal's grid it fills the height the row gives it;
+ * elsewhere it is as tall as its content.
  */
 @Composable
 internal fun JournalPanel(
     modifier: Modifier = Modifier,
     contentPadding: Dp = JournalPanelPadding,
+    verticalPadding: Dp = JournalPanelVerticalPadding,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AppPanel(modifier = modifier.fillMaxWidth()) {
+    AppPanel(modifier = modifier.fillMaxWidth(), border = BorderStroke(JournalPanelEdge, MaterialTheme.colorScheme.outlineVariant)) {
         Column(
-            modifier = Modifier.fillMaxHeight().padding(horizontal = contentPadding, vertical = JournalPanelVerticalPadding),
+            modifier = Modifier.fillMaxHeight().padding(horizontal = contentPadding, vertical = verticalPadding),
             content = content,
         )
     }
@@ -65,6 +71,11 @@ internal fun JournalPanel(
 internal val JournalPanelPadding: Dp = AppLayout.inset
 
 private val JournalPanelVerticalPadding = 20.dp
+
+/** The summary panel's own top and bottom: its cells carry their padding, so the panel adds little. */
+private val JournalSummaryVerticalPadding = 8.dp
+
+private val JournalPanelEdge = 1.dp
 
 /** A panel's 17 sp heading and the one line under it, with an optional action at the end. */
 @Composable
@@ -129,7 +140,7 @@ internal fun JournalSummaryPanel(
         AppWindowWidth.Expanded -> cells.size
     }
     val hairline = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-    JournalPanel(contentPadding = 0.dp) {
+    JournalPanel(contentPadding = 0.dp, verticalPadding = JournalSummaryVerticalPadding) {
         cells.chunked(perRow).forEachIndexed { rowIndex, row ->
             if (rowIndex > 0) Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(hairline))
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -176,9 +187,10 @@ private fun SummaryFigure(
             maxLines = 1,
         )
         line?.let {
+            // Even lines: "About 6 min on a day you read" never leaves "you read" alone.
             Text(
                 text = it,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineBreak = LineBreak.Heading),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -199,6 +211,7 @@ private fun figureText(value: String): AnnotatedString = buildAnnotatedString {
 }
 
 /** Books against comics by reading time: a split bar and each side's time. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BooksAndComicsFigure(
     bookMillis: Long,
@@ -222,12 +235,15 @@ private fun BooksAndComicsFigure(
                 Box(modifier = Modifier.weight(comicMillis.toFloat()).height(10.dp).clip(CircleShape).background(comicColor))
             }
         }
-        Column {
+        // The two times side by side under the bar (under each other only when the cell is too narrow for both).
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(MixLegendGap)) {
             if (bookMillis > 0L) MixLegend("Books", formatJournalMinutes(bookMillis))
             if (comicMillis > 0L) MixLegend("Comics", formatJournalMinutes(comicMillis))
         }
     }
 }
+
+private val MixLegendGap = 16.dp
 
 @Composable
 private fun MixLegend(

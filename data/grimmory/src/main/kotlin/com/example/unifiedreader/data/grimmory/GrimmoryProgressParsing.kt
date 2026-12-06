@@ -54,7 +54,9 @@ private fun GrimmoryBookDto.placeIn(
             )
         }
         FormatType.CBZ,
-        FormatType.CBR -> cbxProgress?.let { progress ->
+        FormatType.CBR,
+        FormatType.CB7,
+        FormatType.CBT -> cbxProgress?.let { progress ->
             pageProgress(
                 itemId = item.id,
                 page = progress.page,

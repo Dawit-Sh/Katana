@@ -37,7 +37,21 @@ data class ReaderHighlightEntity(
     val syncState: String,
     val remoteId: String?,
     val remoteCfi: String?,
+    @ColumnInfo(defaultValue = "'hl'") val kind: String = HIGHLIGHT_KIND_PLAIN,
+    @ColumnInfo(defaultValue = "''") val tags: String = "",
+    @ColumnInfo(defaultValue = "NULL") val reviewAtEpochMillis: Long? = null,
+    @ColumnInfo(defaultValue = "0") val reviewOut: Boolean = false,
 )
+
+/**
+ * A highlight's kind ([ReaderHighlightEntity.kind], database 42): one of the kinds Katana Desk keeps (`idea`, `insp`,
+ * `interp`, `q`, `fact`, or one he added), [HIGHLIGHT_KIND_PLAIN] for a plain highlight. [ReaderHighlightEntity.tags]
+ * are his tags, space-separated, lowercase, without '#'. [ReaderHighlightEntity.reviewAtEpochMillis] is when Review
+ * shows it next (null: due now), [ReaderHighlightEntity.reviewOut] that he let it go from Review. A change to these on
+ * the phone is a change like any other (waiting for its server). A note with no passage is a row with an empty
+ * [ReaderHighlightEntity.text].
+ */
+const val HIGHLIGHT_KIND_PLAIN = "hl"
 
 /**
  * Where a highlight stands with its book's server ([ReaderHighlightEntity.syncState]).

@@ -68,6 +68,9 @@ object HomeDashboardParser {
                     formats = library.rows("formats").mapNotNull { row ->
                         row.text(0)?.let { name -> HomeFormatShare(name = name, count = row.number(1), bytes = row.number(2)) }
                     }.sortedByDescending(HomeFormatShare::bytes),
+                    kinds = library.rows("kinds").mapNotNull { row ->
+                        row.text(0)?.let { name -> HomeFormatShare(name = name, count = row.number(1), bytes = row.number(2)) }
+                    }.filter { it.count > 0 }.sortedByDescending(HomeFormatShare::count),
                 )
             },
             kept = root.obj("kept").let {
@@ -94,6 +97,28 @@ object HomeDashboardParser {
             },
             libraryPath = libraryPath(root["libraryPath"]),
             recentlyAdded = root.books("recentlyAdded"),
+            keptLatest = root.obj("kept").objects("latest").mapNotNull { item ->
+                val text = item.string("text").takeIf(String::isNotBlank) ?: return@mapNotNull null
+                HomeKeptItem(
+                    isWord = item.string("type") == "word",
+                    id = (item["id"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content.orEmpty(),
+                    kind = item.string("kind"),
+                    text = text,
+                    bookId = item.id().orEmpty(),
+                    chapter = item.string("chapter"),
+                )
+            },
+            devices = root.objects("devices").mapNotNull { device ->
+                val id = (device["id"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content ?: return@mapNotNull null
+                HomeDevice(
+                    id = id,
+                    name = device.string("name"),
+                    isPc = isPcDevice(device.string("kind")),
+                    lastSeenAtEpochMillis = device.longOrNull("lastSeenAt"),
+                    online = device["online"]?.asLong() == 1L,
+                )
+            },
+            goalDays = root.rows("goalDays").mapNotNull { row -> row.text(0)?.let { date -> HomeYearDay(date, row.number(1)) } },
         )
     }
 

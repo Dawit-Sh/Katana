@@ -32,6 +32,8 @@ internal fun EpubAnnotationsPanel(
     onJump: (Locator) -> Unit,
     bookmarks: List<ReaderBookmark> = emptyList(),
     here: Double? = null,
+    // A note with no passage at the page on screen.
+    onAddNote: (() -> Unit)? = null,
 ) {
     ReaderPanel(
         visible = isOpen,
@@ -40,13 +42,14 @@ internal fun EpubAnnotationsPanel(
         slot = slot,
         onDismissRequest = onDismissRequest,
     ) {
-        val actions = remember(controller, onJump) {
+        val actions = remember(controller, onJump, onAddNote) {
             BookMarksPanelActions(
                 onJump = { locatorJson -> locatorJson.toLocatorOrNull()?.let(onJump) },
                 onDeleteBookmark = { bookmark -> controller.bookmarks.delete(bookmark.id) },
                 onNameBookmark = { bookmark, title, note -> controller.bookmarks.name(bookmark.id, title, note) },
                 onDeleteWord = { word -> controller.deleteWord(word.id) },
                 export = controller.export,
+                onAddNote = onAddNote,
             )
         }
         BookMarksPanelBody(

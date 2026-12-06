@@ -9,17 +9,30 @@ object ReadingGoal {
     /** Minutes a day, until one is picked in Settings › Reading or the Journal. */
     const val DEFAULT_MINUTES: Int = 30
 
-    /** The goals offered, in minutes a day. */
+    /** The goals offered, in minutes a day; any other goal in range is a custom one. */
     val Choices: List<Int> = listOf(10, 15, 20, 30, 45, 60, 90, 120)
 
     /** No reading, then the four steps. */
     const val STEPS: Int = 5
 
-    private const val MIN_MINUTES = 5
-    private const val MAX_MINUTES = 600
+    /** The shortest and longest goal, a custom one too; Katana Desk takes the same range. */
+    const val MIN_MINUTES: Int = 5
+    const val MAX_MINUTES: Int = 600
 
     /** A stored goal kept within sense; anything else is the default. */
     fun coerce(minutes: Int?): Int = minutes?.takeIf { it in MIN_MINUTES..MAX_MINUTES } ?: DEFAULT_MINUTES
+
+    /** A goal that isn't one of the [Choices] (set as Custom here, or on the Desk). */
+    fun isCustom(goalMinutes: Int): Boolean = coerce(goalMinutes) !in Choices
+
+    /** A custom goal as typed: whole minutes from 5 to 600, or null when it isn't taken. */
+    fun parseCustom(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in MIN_MINUTES..MAX_MINUTES }
+
+    /** What the custom field says it takes: "5 to 600". */
+    val CUSTOM_RANGE: String = "$MIN_MINUTES to $MAX_MINUTES"
+
+    /** The goal menus' last choice: "Custom…" to set one, "Custom · 150 min a day" once it is the goal. */
+    fun customChoice(goalMinutes: Int): String = if (isCustom(goalMinutes)) "Custom · ${label(goalMinutes)}" else "Custom…"
 
     /**
      * A day's step, 0 to 4, for [minutes] read against [goalMinutes]. A day [read] on with no minutes

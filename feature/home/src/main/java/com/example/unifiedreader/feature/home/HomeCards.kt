@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
@@ -48,18 +49,24 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.ZoneId
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** How a book's cover is drawn: the app hands in its cover cache; previews draw a plain stand-in. */
@@ -91,12 +98,25 @@ fun CoverStandIn(book: HomeBookRef, modifier: Modifier = Modifier) {
 // ---------- the header ----------
 
 @Composable
-internal fun HomeHeader(title: String, subtitle: String, layout: HomeLayout, initial: String, onLayout: () -> Unit, onMenu: () -> Unit) {
+internal fun HomeHeader(
+    title: String,
+    subtitle: String,
+    layout: HomeLayout,
+    initial: String,
+    onLayout: () -> Unit,
+    onAvatar: () -> Unit,
+    dark: Boolean = LocalHomePalette.current.dark,
+    onTheme: (() -> Unit)? = null,
+) {
     val p = LocalHomePalette.current
     Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = sansStyle(26.sp, FontWeight.ExtraBold).copy(letterSpacing = (-0.5).sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = sansStyle(12.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (onTheme != null) {
+            ThemeButton(dark, onTheme)
+            Spacer(Modifier.width(8.dp))
         }
         Box(
             modifier = Modifier
@@ -114,8 +134,8 @@ internal fun HomeHeader(title: String, subtitle: String, layout: HomeLayout, ini
                 .size(32.dp)
                 .clip(CircleShape)
                 .background(Brush.linearGradient(listOf(Color(0xFFFF9A3C), Color(0xFFFF7AB8))))
-                .clickable(onClickLabel = "Open the menu", onClick = onMenu)
-                .semantics { contentDescription = "Open the menu" },
+                .clickable(onClickLabel = "Devices and settings", onClick = onAvatar)
+                .semantics { contentDescription = "Devices and settings" },
             contentAlignment = Alignment.Center,
         ) {
             if (initial.isBlank()) {
@@ -148,14 +168,33 @@ internal fun StaleLine(savedAt: Long, now: Long, checking: Boolean, onRetry: () 
 
 // ---------- your book ----------
 
-/** "Last read on your PC · 2 h ago". */
-internal fun deviceLine(device: String, at: Long?, now: Long, phoneName: String): String {
-    val where = when {
-        isPcDevice(device) -> "your PC"
-        device == LocalHomeDashboard.THIS_PHONE || device.isBlank() -> "this phone"
-        else -> phoneName.takeIf { it.isNotBlank() && it != "your phone" } ?: device
+/**
+ * Where a book was read last: "your PC", "this phone" (by any name this phone goes by on the desk), or another
+ * phone's short name ("SM-A155F").
+ */
+internal fun deviceWhere(device: String, thisPhone: Collection<String>): String = when {
+    isPcDevice(device) -> "your PC"
+    device.isBlank() || device == LocalHomeDashboard.THIS_PHONE -> "this phone"
+    thisPhone.any { it.equals(device.trim(), ignoreCase = true) } -> "this phone"
+    else -> shortDeviceName(device)
+}
+
+/** "Last read on your PC · 2 h ago", then the same without its age, for a card too narrow for the whole line. */
+internal fun deviceLines(device: String, at: Long?, now: Long, thisPhone: Collection<String>): List<String> {
+    val where = "Last read on ${deviceWhere(device, thisPhone)}"
+    return listOfNotNull(at?.let { "$where · ${ageLine(it, now)}" }, where)
+}
+
+/** The first of [options] that fits its room on one line; the last one, ellipsized, when none does. */
+@Composable
+internal fun FirstFitText(options: List<String>, style: TextStyle, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        val text = options.firstOrNull { option -> measurer.measure(option, style, softWrap = false, maxLines = 1).size.width <= room }
+            ?: options.lastOrNull().orEmpty()
+        Text(text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    return "Last read on $where" + (at?.let { " · ${ageLine(it, now)}" } ?: "")
 }
 
 @Composable
@@ -186,12 +225,11 @@ internal fun ContinueCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LegendDot(if (isPcDevice(book.lastDevice)) p.pc else p.phone)
-                    Text(
-                        deviceLine(book.lastDevice, book.lastAtEpochMillis, model.nowEpochMillis, model.phoneName),
+                    // On this phone it says so; another phone by its short name; the age goes before anything is cut.
+                    FirstFitText(
+                        deviceLines(book.lastDevice, book.lastAtEpochMillis, model.nowEpochMillis, model.thisPhoneNames),
                         style = sansStyle(12.sp, color = p.mute),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 6.dp),
+                        modifier = Modifier.weight(1f).padding(start = 6.dp),
                     )
                 }
                 Text(
@@ -203,11 +241,12 @@ internal fun ContinueCard(
                 )
                 if (big && book.author.isNotBlank()) Text(book.author, style = sansStyle(12.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 HomeProgress(book.fraction, Modifier.padding(top = 8.dp, bottom = 4.dp))
-                Text(
-                    "${percentOf(book.fraction)}% · ${placeLine(book.fraction, book.page, book.pages)}" + (book.secondsLeft?.let { " · ${formatSeconds(it)} left" } ?: ""),
+                // The board's "9% · p. 20 of 222", the percent alone without pages; the time left only where it fits.
+                val progress = progressLine(book.fraction, book.page, book.pages)
+                FirstFitText(
+                    listOfNotNull(book.secondsLeft?.let { "$progress · ${formatSeconds(it)} left" }, progress),
                     style = sansStyle(12.sp, color = p.mute),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 HomePillButton("Continue", onClick = { onOpen(ref) }, small = true, modifier = Modifier.padding(top = 8.dp))
             }
@@ -284,27 +323,116 @@ private fun minutesFromSix(millis: Long, zone: ZoneId): Float {
     return ((time.hour * 60 + time.minute - 360 + 1440) % 1440).toFloat()
 }
 
+/**
+ * Where a sittings bar ends, in minutes after 6 am: 2 am, or on to the hour after the latest sitting when one runs
+ * later (6 am the next morning at most), so every sitting of the day shown has its own place on the bar.
+ */
+internal fun barEndMinutes(sittings: List<HomeSitting>, zone: ZoneId = ZoneId.systemDefault()): Int {
+    val latest = sittings.maxOfOrNull { s -> minutesFromSix(s.startEpochMillis, zone) + (s.endEpochMillis - s.startEpochMillis).coerceAtLeast(0L) / 60_000f } ?: 0f
+    return ((ceil(latest / 60f) * 60f).toInt()).coerceIn(BAR_END_MINUTES, BAR_MAX_MINUTES)
+}
+
+/**
+ * The day's sittings on a track from 6 am to [endMinutes] after it, with a line every two hours. The hours sit
+ * inside the track's rounded ends, so the first and last sittings are never cut by them.
+ */
 @Composable
-internal fun SittingsBar(sittings: List<HomeSitting>, height: Dp, modifier: Modifier = Modifier, zone: ZoneId = ZoneId.systemDefault()) {
+internal fun SittingsBar(
+    sittings: List<HomeSitting>,
+    height: Dp,
+    modifier: Modifier = Modifier,
+    endMinutes: Int = barEndMinutes(sittings),
+    zone: ZoneId = ZoneId.systemDefault(),
+) {
     val p = LocalHomePalette.current
-    Canvas(modifier = modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(8.dp)).background(p.faint)) {
-        for (i in 1..9) drawRect(p.line.copy(alpha = 0.7f), topLeft = Offset(size.width * i / 10f, 0f), size = Size(1f, size.height))
+    Canvas(modifier = modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(BAR_CORNER)).background(p.faint)) {
+        val inset = BAR_CORNER.toPx()
+        val span = size.width - 2 * inset
+        val end = endMinutes.toFloat()
+        var line = BAR_LINE_MINUTES
+        while (line < endMinutes) {
+            drawRect(p.line.copy(alpha = 0.7f), topLeft = Offset(inset + span * line / end, 0f), size = Size(1f, size.height))
+            line += BAR_LINE_MINUTES
+        }
         sittings.forEach { s ->
-            val a = minutesFromSix(s.startEpochMillis, zone).coerceAtMost(BAR_MINUTES) / BAR_MINUTES
-            val b = (minutesFromSix(s.startEpochMillis, zone) + (s.endEpochMillis - s.startEpochMillis) / 60_000f).coerceAtMost(BAR_MINUTES) / BAR_MINUTES
-            val w = maxOf(0.012f, b - a)
-            drawRoundRect(if (s.onPc) p.pc else p.phone, topLeft = Offset(size.width * a, 0f), size = Size(size.width * w, size.height), cornerRadius = CornerRadius(2.dp.toPx()))
+            val from = minutesFromSix(s.startEpochMillis, zone)
+            val a = from.coerceIn(0f, end) / end
+            val b = (from + (s.endEpochMillis - s.startEpochMillis).coerceAtLeast(0L) / 60_000f).coerceIn(0f, end) / end
+            val w = span * maxOf(MIN_SITTING, b - a)
+            val x = (inset + span * a).coerceAtMost(inset + span - w)
+            drawRoundRect(if (s.onPc) p.pc else p.phone, topLeft = Offset(x, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(2.dp.toPx()))
         }
     }
 }
 
+/**
+ * The hours under a sittings bar (6 am to its end, 2 am or later), each centred where it falls on the bar: every four
+ * hours and the end, or only the start, the middle and the end on a bar too narrow for those to stand apart.
+ */
 @Composable
-internal fun BarAxis() {
+internal fun BarAxis(endMinutes: Int = BAR_END_MINUTES) {
     val p = LocalHomePalette.current
-    Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf("6 am", "10 am", "2 pm", "6 pm", "10 pm", "2 am").forEach { Text(it, style = monoStyle(10.5.sp, color = p.mute)) }
+    val style = monoStyle(10.5.sp, color = p.mute)
+    val every = remember(endMinutes) { axisMarks(endMinutes, narrow = false) }
+    val narrow = remember(endMinutes) { axisMarks(endMinutes, narrow = true) }
+    Layout(
+        content = { (every + narrow).forEach { (label, _) -> Text(label, style = style, maxLines = 1, softWrap = false) } },
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+    ) { measurables, constraints ->
+        val labels = measurables.map { it.measure(Constraints()) }
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else labels.sumOf { it.width }
+        val inset = BAR_CORNER.roundToPx()
+        val wide = labels.take(every.size)
+        val few = labels.drop(every.size)
+        val wideAt = axisStarts(wide.map { it.width }, every.map { it.second }, width, inset)
+        val fits = axisFits(wideAt, wide.map { it.width }, AXIS_GAP.roundToPx())
+        val shown = if (fits) wide else few
+        val at = if (fits) wideAt else axisStarts(few.map { it.width }, narrow.map { it.second }, width, inset)
+        layout(width, shown.maxOf { it.height }) {
+            shown.forEachIndexed { i, label -> label.placeRelative(at[i], 0) }
+        }
     }
 }
+
+/**
+ * Where each axis label starts: centred on its place along the bar ([places], 0 to 1, between the bar's rounded ends
+ * [inset] in from each side), kept inside the bar.
+ */
+internal fun axisStarts(widths: List<Int>, places: List<Float>, width: Int, inset: Int = 0): List<Int> =
+    widths.mapIndexed { i, w -> (inset + (width - 2 * inset) * places[i] - w / 2f).roundToInt().coerceIn(0, maxOf(0, width - w)) }
+
+/** Whether labels starting at [starts] leave at least [gap] between each and the next. */
+internal fun axisFits(starts: List<Int>, widths: List<Int>, gap: Int): Boolean =
+    starts.indices.drop(1).all { i -> starts[i - 1] + widths[i - 1] + gap <= starts[i] }
+
+/**
+ * A bar's hours with their places (0 to 1) for a bar from 6 am to [endMinutes] after it: every four hours and the end
+ * ("6 am", "10 am" ... "2 am"), an hour too close to the end left out; or, [narrow], the start, the middle and the end.
+ */
+internal fun axisMarks(endMinutes: Int, narrow: Boolean): List<Pair<String, Float>> {
+    val end = endMinutes.toFloat()
+    val inner = if (narrow) {
+        listOf(0, (endMinutes / 120f).roundToInt() * 60)
+    } else {
+        (0 until endMinutes step AXIS_STEP_MINUTES).filter { it == 0 || it <= endMinutes - AXIS_STEP_MINUTES / 2 }
+    }
+    return inner.map { barHour(it) to it / end } + (barHour(endMinutes) to 1f)
+}
+
+/** "6 am", "2 pm", "12 am": the hour [minutes] after 6 am. */
+internal fun barHour(minutes: Int): String {
+    val hour = (6 + minutes / 60) % 24
+    val twelve = if (hour % 12 == 0) 12 else hour % 12
+    return "$twelve ${if (hour < 12) "am" else "pm"}"
+}
+
+private val AXIS_GAP = 10.dp
+private val BAR_CORNER = 8.dp
+private const val AXIS_STEP_MINUTES = 240
+private const val BAR_LINE_MINUTES = 120
+private const val BAR_END_MINUTES = 1200
+private const val BAR_MAX_MINUTES = 1440
+private const val MIN_SITTING = 0.012f
 
 @Composable
 internal fun SittingsCard(
@@ -331,8 +459,9 @@ internal fun SittingsCard(
             SmallFigure(formatSeconds(today.seconds), "read")
             SmallFigure(today.firstAtEpochMillis?.let(::clockTime) ?: "–", "first page")
         }
-        SittingsBar(today.sittings, if (list) 56.dp else 22.dp)
-        BarAxis()
+        val end = barEndMinutes(today.sittings)
+        SittingsBar(today.sittings, if (list) 56.dp else 22.dp, endMinutes = end)
+        BarAxis(end)
         if (!list) return@HomeCard
         Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
@@ -451,7 +580,8 @@ private const val SHELF_CARDS_ACROSS = 2.65f
 @Composable
 internal fun GoalRingCard(todaySeconds: Long, goalMinutes: Int, figures: PeriodFigures, period: HomePeriod, streak: HomeStreak, onGoal: () -> Unit) {
     val p = LocalHomePalette.current
-    val read = (todaySeconds / 60).toInt()
+    // Rounded like the TODAY card, so both say the same minutes.
+    val read = (todaySeconds / 60.0).roundToInt()
     val fraction = if (goalMinutes > 0) (read.toFloat() / goalMinutes).coerceIn(0f, 1f) else 0f
     HomeCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -658,11 +788,27 @@ internal fun SmallStat(value: String, label: String, modifier: Modifier = Modifi
 @Composable
 internal fun PieCard(library: HomeLibrary, countKey: String, onLibrary: () -> Unit, paired: Boolean, libraryPath: String = "") {
     val p = LocalHomePalette.current
-    val slices = remember(library.formats) { PebblePie.slices(library.formats) }
+    // Books: what the books are (the desk's kinds); Space: the room each file type takes. Space alone from an older desk.
+    val hasKinds = library.kinds.any { it.count > 0L }
+    var bySpace by rememberSaveable { mutableStateOf(false) }
+    val byBooks = hasKinds && !bySpace
+    val slices = remember(library.formats, library.kinds, byBooks) { if (byBooks) PebblePie.kindSlices(library.kinds) else PebblePie.slices(library.formats) }
     val layout = remember(slices) { PebblePie.layout(slices) }
     var picked by rememberSaveable(slices) { mutableStateOf(-1) }
     HomeCard {
-        HomeCardHead(if (libraryPath.isNotBlank()) "What fills $libraryPath" else "What fills your PC's books") { GoButton("Open the library", onLibrary) }
+        // A short head that always fits beside the switch; the folders (long on a PC with several) on a line of their own.
+        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                HomeLabel(if (byBooks) "What's in your library" else "What fills your library")
+                if (libraryPath.isNotBlank()) {
+                    Text(shortFolders(libraryPath), style = sansStyle(12.sp, color = p.mute), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (hasKinds) PieModeSwitch(bySpace) { bySpace = it }
+                GoButton("Open the library", onLibrary)
+            }
+        }
         if (layout == null) {
             Text(
                 if (paired) "No books on your PC yet. Add a folder in Katana Desk and its kinds show here." else "Pair with Katana Desk to see what fills your PC's books.",
@@ -670,36 +816,91 @@ internal fun PieCard(library: HomeLibrary, countKey: String, onLibrary: () -> Un
             )
             return@HomeCard
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                CountUpText(library.books.toDouble(), "$countKey/books", sansStyle(34.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp)) { formatCount(it) }
-                Text("books · ${formatBytes(library.bytes)}", style = sansStyle(13.sp, color = p.mute))
-                Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    layout.pieces.forEachIndexed { i, piece ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(if (picked == i) p.panel2 else Color.Transparent)
-                                .clickable { picked = if (picked == i) -1 else i }.padding(horizontal = 4.dp, vertical = 1.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(9.dp).clip(RoundedCornerShape(3.dp)).background(p.pieFill[i]))
-                            Text(" ${piece.slice.name} · ${formatShare(piece.slice.share)}", style = sansStyle(13.sp), maxLines = 1, modifier = Modifier.weight(1f))
-                            Text(formatBytes(piece.slice.bytes), style = monoStyle(12.sp, color = p.mute), maxLines = 1)
+        // The figure and the library's two counts beside the pie, as tall as it; the legend under both at the card's
+        // full width, so each piece's name, share and count stay on one line.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val pie = (maxWidth - PIE_GAP) * PIE_WEIGHT / (1f + PIE_WEIGHT)
+            Row(horizontalArrangement = Arrangement.spacedBy(PIE_GAP)) {
+                // The figure and its two counts as one block, centred beside the pie: no gap in the middle of it.
+                Column(modifier = Modifier.weight(1f).heightIn(min = pie), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+                    Column {
+                        if (byBooks) {
+                            CountUpText(library.books.toDouble(), "$countKey/books", sansStyle(34.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp)) { formatCount(it) }
+                            Text("books, by what they are", style = sansStyle(13.sp, color = p.mute))
+                        } else if (hasKinds) {
+                            Text(formatBytes(library.bytes), style = sansStyle(34.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp), maxLines = 1)
+                            Text("${formatCount(library.books)} books, by the room they take", style = sansStyle(13.sp, color = p.mute))
+                        } else {
+                            CountUpText(library.books.toDouble(), "$countKey/books", sansStyle(34.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp)) { formatCount(it) }
+                            Text("books · ${formatBytes(library.bytes)}", style = sansStyle(13.sp, color = p.mute))
                         }
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SmallStat(formatCount(library.authors), "Authors")
+                        SmallStat(formatCount(library.gone), "Files gone")
+                    }
+                }
+                PebbleCanvas(layout, picked, onPick = { picked = if (picked == it) -1 else it }, modifier = Modifier.width(pie).aspectRatio(1f).padding(top = 6.dp))
+            }
+        }
+        Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            layout.pieces.forEachIndexed { i, piece ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(if (picked == i) p.panel2 else Color.Transparent)
+                        .clickable { picked = if (picked == i) -1 else i }.padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(9.dp).clip(RoundedCornerShape(3.dp)).background(p.pieFill[i]))
+                    Text(
+                        "${piece.slice.name} · ${formatShare(piece.slice.share)}",
+                        style = sansStyle(13.sp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(start = 7.dp),
+                    )
+                    Text(
+                        if (byBooks) formatCount(piece.slice.count) else formatBytes(piece.slice.bytes),
+                        style = monoStyle(12.sp, color = p.mute),
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
                 }
             }
-            PebbleCanvas(layout, picked, onPick = { picked = if (picked == it) -1 else it }, modifier = Modifier.weight(1.12f).aspectRatio(1f).padding(top = 6.dp))
         }
         val detail = layout.pieces.getOrNull(picked)?.slice
         Text(
-            detail?.let { "${it.detail} · ${formatShare(it.share)} of the space · ${formatBytes(it.bytes)}" } ?: "Tap a piece for what's in it.",
+            detail?.let { if (byBooks) "${it.detail} · ${formatShare(it.share)} of your books" else "${it.detail} · ${formatShare(it.share)} of the space · ${formatBytes(it.bytes)}" } ?: "Tap a piece for what's in it.",
             style = sansStyle(12.5.sp, color = p.mute),
             modifier = Modifier.padding(top = 10.dp),
-            maxLines = 2,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 10.dp)) {
-            SmallStat(formatCount(library.authors), "Authors")
-            SmallStat(formatCount(library.gone), "Files gone")
+    }
+}
+
+private val PIE_GAP = 14.dp
+
+/** The pie's share of the row beside the figure (the board's 1fr : 1.12fr). */
+private const val PIE_WEIGHT = 1.12f
+
+/** The pie's small Books | Space switch (.pmode). */
+@Composable
+private fun PieModeSwitch(bySpace: Boolean, onChange: (Boolean) -> Unit) {
+    val p = LocalHomePalette.current
+    Row(
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(p.panel).border(1.dp, p.line, RoundedCornerShape(10.dp)).padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        listOf(false to "Books", true to "Space").forEach { (space, label) ->
+            val on = space == bySpace
+            Box(
+                modifier = Modifier
+                    .height(24.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .then(if (on) Modifier.background(p.ink) else Modifier)
+                    .clickable(role = Role.Tab, onClickLabel = "Count by $label") { onChange(space) }
+                    .semantics { selected = on }
+                    .padding(horizontal = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(label, style = sansStyle(12.sp, FontWeight.Medium, if (on) p.bg else p.mute), maxLines = 1) }
         }
     }
 }
@@ -810,5 +1011,21 @@ internal fun LoadingCard(unreachable: Boolean, onRetry: () -> Unit) {
 }
 
 private const val SQUARES = 12
-private const val BAR_MINUTES = 1200f
 private const val PIE_PAD = 6.0
+
+/**
+ * The library's folders short enough for the pie's second line: a long one keeps its drive and its own name
+ * ("C:\Users\Me\Documents\Apps\books" -> "C:\…\books"); short ones stay whole.
+ */
+internal fun shortFolders(path: String): String = path.split(" + ").joinToString(" + ") { folder ->
+    val parts = folder.split('\\', '/').filter(String::isNotEmpty)
+    if (folder.length <= SHORT_FOLDER || parts.size <= 2) {
+        folder
+    } else {
+        val slash = if (folder.contains('\\')) "\\" else "/"
+        val lead = if (folder.startsWith(slash)) slash else ""
+        "$lead${parts.first()}$slash…$slash${parts.last()}"
+    }
+}
+
+private const val SHORT_FOLDER = 22

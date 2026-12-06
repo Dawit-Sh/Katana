@@ -45,6 +45,16 @@ interface ReaderHighlightSyncDao {
     @Query("DELETE FROM reader_highlights WHERE id = :id AND deleted = 1")
     fun purgeRemovedHighlight(id: String)
 
+    /**
+     * Notes with no passage ([ids]: this device's ids) that Katana Desk says it removed: only ones it had, with no change
+     * of their own waiting here (one waiting goes back up).
+     */
+    @Query(
+        "DELETE FROM reader_highlights WHERE id IN (:ids) AND text = '' AND remoteId IS NOT NULL " +
+            "AND syncState = '$HIGHLIGHT_IN_STEP'",
+    )
+    fun purgeNotesRemovedOnServer(ids: List<String>)
+
     /** The server made it: it is in step unless it changed again meanwhile, which then goes next. */
     @Query(
         "UPDATE reader_highlights SET remoteId = :remoteId, syncState = CASE WHEN updatedAtEpochMillis = :expectedUpdatedAt " +

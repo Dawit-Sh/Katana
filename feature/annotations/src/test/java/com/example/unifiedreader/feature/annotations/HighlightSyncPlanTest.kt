@@ -316,4 +316,54 @@ class HighlightSyncPlanTest {
         assertEquals(HighlightStyle.Highlight, highlightStyleFromServer(null))
         assertEquals("strikethrough", HighlightStyle.Strikethrough.serverName)
     }
+
+    // A note with no passage ("A note here"): Katana Desk keeps it but leaves it out of a book's list.
+    private fun noteHere(id: String = "n1", state: String = HIGHLIGHT_IN_STEP, remoteId: String? = "12", deleted: Boolean = false) =
+        row(id = id, state = state, remoteId = remoteId, cfi = "epubcfi(/6/8!/4/2/1:0)")
+            .copy(text = "", note = "My own idea", kind = NoteKinds.IDEA, deleted = deleted)
+
+    private fun deskPlan(local: List<ReaderHighlightEntity>, remote: List<RemoteHighlight>) =
+        planHighlightSync(hole, local, remote, nowEpochMillis = noon, newId = { "new${++ids}" }, keepsNotesWithoutPassage = true)
+
+    @Test
+    fun `a note with no passage on the desk stays here though the desk's list leaves it out`() {
+        val result = deskPlan(local = listOf(noteHere(), row()), remote = listOf(server()))
+
+        assertTrue(result.purges.isEmpty())
+        assertTrue(result.writes.isEmpty())
+        assertTrue(result.uploads.isEmpty())
+    }
+
+    @Test
+    fun `a note with no passage made here goes up to the desk with its words and no passage`() {
+        val result = deskPlan(local = listOf(noteHere(state = HIGHLIGHT_WAITING, remoteId = null)), remote = emptyList())
+
+        val create = result.uploads.single() as HighlightUpload.Create
+        assertEquals("n1", create.localId)
+        assertEquals("", create.text)
+        assertEquals("My own idea", create.note)
+        assertEquals(NoteKinds.IDEA, create.noteMeta.kind)
+    }
+
+    @Test
+    fun `a change here to a note with no passage goes to the desk by its id, and a removal removes it there`() {
+        val changed = deskPlan(local = listOf(noteHere(state = HIGHLIGHT_WAITING)), remote = emptyList())
+        val removed = deskPlan(local = listOf(noteHere(state = HIGHLIGHT_WAITING, deleted = true)), remote = emptyList())
+
+        assertEquals("12", (changed.uploads.single() as HighlightUpload.Update).remoteId)
+        assertTrue(changed.purges.isEmpty())
+        assertEquals("12", (removed.uploads.single() as HighlightUpload.Delete).remoteId)
+        assertTrue(removed.purges.isEmpty())
+    }
+
+    @Test
+    fun `a note with no passage never goes to a server that doesn't keep one, and isn't matched to a highlight there`() {
+        val waiting = noteHere(state = HIGHLIGHT_WAITING, remoteId = null)
+        val result = plan(local = listOf(waiting), remote = listOf(server(id = "9", cfi = "epubcfi(/6/8!/4/2/1:0)")))
+
+        assertTrue(result.uploads.isEmpty())
+        assertTrue(result.purges.isEmpty())
+        assertEquals("9", result.writes.single().row.remoteId)
+        assertTrue(result.writes.none { it.row.id == waiting.id })
+    }
 }

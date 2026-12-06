@@ -18,6 +18,10 @@ import io.ktor.http.contentType
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /**
  * A highlight as Grimmory keeps it (`/api/v1/annotations`), the one its web reader and the
@@ -36,6 +40,19 @@ data class GrimmoryAnnotation(
     val chapterTitle: String?,
     val createdAtEpochMillis: Long?,
     val updatedAtEpochMillis: Long?,
+    /** Its kind, tags and Review place: only Katana Desk sends them (null from Grimmory). */
+    val noteFields: GrimmoryNoteFields? = null,
+)
+
+/**
+ * A card's kind, tags (lowercase, no '#') and Review place ([reviewAt] ms, null: due), which Katana Desk keeps beside
+ * a highlight. Sent only to Katana Desk: Grimmory has no such fields.
+ */
+data class GrimmoryNoteFields(
+    val kind: String,
+    val tags: List<String>,
+    val reviewAt: Long?,
+    val reviewOut: Boolean,
 )
 
 /** A new highlight for [bookId]; Grimmory refuses a second one at the same [cfi] of the same book. */
@@ -47,6 +64,9 @@ data class GrimmoryAnnotationCreate(
     val style: String,
     val note: String?,
     val chapterTitle: String?,
+    /** Katana Desk only: the card's kind and tags, and this phone's id for it (the Desk keeps it as the card's id). */
+    val noteFields: GrimmoryNoteFields? = null,
+    val uuid: String? = null,
 )
 
 /** A highlight's look and note. An empty [note] removes it (Grimmory leaves a missing one as it is). */
@@ -54,6 +74,8 @@ data class GrimmoryAnnotationChange(
     val color: String,
     val style: String,
     val note: String,
+    /** Katana Desk only. */
+    val noteFields: GrimmoryNoteFields? = null,
 )
 
 /** What Grimmory said to a new or changed highlight. */
@@ -142,7 +164,17 @@ class KtorGrimmoryAnnotationsApi(
         httpClient.put("$baseUrl/api/v1/annotations/$annotationId") {
             bearerAuth(accessToken)
             contentType(ContentType.Application.Json)
-            setBody(GrimmoryUpdateAnnotationRequestDto(color = change.color, style = change.style, note = change.note.take(NOTE_LIMIT)))
+            setBody(
+                GrimmoryUpdateAnnotationRequestDto(
+                    color = change.color,
+                    style = change.style,
+                    note = change.note.take(NOTE_LIMIT),
+                    kind = change.noteFields?.kind,
+                    tags = change.noteFields?.tags,
+                    reviewAt = change.noteFields?.reviewAt,
+                    reviewOut = change.noteFields?.reviewOut,
+                ),
+            )
         }
     }
 
@@ -198,10 +230,17 @@ internal data class GrimmoryAnnotationDto(
     val style: String? = null,
     val note: String? = null,
     val chapterTitle: String? = null,
-    val createdAt: String? = null,
-    val updatedAt: String? = null,
+    // Grimmory's a date text; Katana Desk's answer for a note with no passage, epoch millis.
+    val createdAt: JsonElement? = null,
+    val updatedAt: JsonElement? = null,
+    // Katana Desk's note fields (Grimmory sends none): tags a list of words (a space-separated text read too).
+    val kind: String? = null,
+    val tags: JsonElement? = null,
+    val reviewAt: Long? = null,
+    val reviewOut: Boolean? = null,
 )
 
+// Null fields are left out of the request (the client's JSON has explicitNulls off), so Grimmory never sees them.
 @Serializable
 internal data class GrimmoryCreateAnnotationRequestDto(
     val bookId: Long,
@@ -211,6 +250,9 @@ internal data class GrimmoryCreateAnnotationRequestDto(
     val style: String,
     val note: String? = null,
     val chapterTitle: String? = null,
+    val kind: String? = null,
+    val tags: List<String>? = null,
+    val uuid: String? = null,
 )
 
 @Serializable
@@ -218,7 +260,22 @@ internal data class GrimmoryUpdateAnnotationRequestDto(
     val color: String,
     val style: String,
     val note: String,
+    val kind: String? = null,
+    val tags: List<String>? = null,
+    val reviewAt: Long? = null,
+    val reviewOut: Boolean? = null,
 )
+
+/** Katana Desk's note fields of a highlight, when it sent its kind. */
+internal fun GrimmoryAnnotationDto.noteFieldsOrNull(): GrimmoryNoteFields? {
+    val kind = kind?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    val tagList = when (val value = tags) {
+        is JsonArray -> value.mapNotNull { element -> (element as? JsonPrimitive)?.takeIf { it.isString }?.content }
+        is JsonPrimitive -> if (value.isString) value.content.split(' ', ',') else emptyList()
+        else -> emptyList()
+    }.map { tag -> tag.trim().trimStart('#').lowercase() }.filter(String::isNotEmpty)
+    return GrimmoryNoteFields(kind = kind, tags = tagList, reviewAt = reviewAt, reviewOut = reviewOut ?: false)
+}
 
 internal fun GrimmoryAnnotationDto.toAnnotation(serverZone: ZoneId): GrimmoryAnnotation? {
     val annotationId = id ?: return null
@@ -233,6 +290,7 @@ internal fun GrimmoryAnnotationDto.toAnnotation(serverZone: ZoneId): GrimmoryAnn
         chapterTitle = chapterTitle?.takeIf(String::isNotBlank),
         createdAtEpochMillis = createdAt.toEpochMillisIn(serverZone),
         updatedAtEpochMillis = updatedAt.toEpochMillisIn(serverZone),
+        noteFields = noteFieldsOrNull(),
     )
 }
 
@@ -259,6 +317,12 @@ internal fun String?.toEpochMillisIn(serverZone: ZoneId): Long? {
         .getOrElse { text.toServerEpochMillisOrNull() }
 }
 
+// A time as a date text (above) or as epoch millis.
+internal fun JsonElement?.toEpochMillisIn(serverZone: ZoneId): Long? {
+    val value = this as? JsonPrimitive ?: return null
+    return if (value.isString) value.content.toEpochMillisIn(serverZone) else value.longOrNull
+}
+
 private fun GrimmoryAnnotationCreate.toRequestDto(): GrimmoryCreateAnnotationRequestDto =
     GrimmoryCreateAnnotationRequestDto(
         bookId = bookId.toLongOrNull() ?: error("Grimmory bookId must be numeric: $bookId"),
@@ -268,4 +332,7 @@ private fun GrimmoryAnnotationCreate.toRequestDto(): GrimmoryCreateAnnotationReq
         style = style,
         note = note?.takeIf(String::isNotBlank)?.take(NOTE_LIMIT),
         chapterTitle = chapterTitle?.takeIf(String::isNotBlank)?.take(CHAPTER_TITLE_LIMIT),
+        kind = noteFields?.kind,
+        tags = noteFields?.tags,
+        uuid = uuid,
     )

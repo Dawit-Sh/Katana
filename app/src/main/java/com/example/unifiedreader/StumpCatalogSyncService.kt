@@ -219,4 +219,6 @@ data class StumpCatalogSyncResult(
 private val STUMP_SUPPORTED_SYNC_FORMATS = setOf(
     FormatType.CBZ,
     FormatType.CBR,
+    FormatType.CB7,
+    FormatType.CBT,
 )

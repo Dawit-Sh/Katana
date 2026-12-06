@@ -217,6 +217,8 @@ internal fun String.isImageEntryName(): Boolean {
 
 internal fun String.comicArchiveTitle(): String = removeSuffixIgnoreCase(".cbz")
     .removeSuffixIgnoreCase(".cbr")
+    .removeSuffixIgnoreCase(".cb7")
+    .removeSuffixIgnoreCase(".cbt")
 
 internal data class LocalImportFormatSpec(
     val idPrefix: String,
@@ -244,7 +246,9 @@ private val pdfLocalImportFormatSpec = LocalImportFormatSpec(
 
 internal fun FormatType.localImportFormatSpec(): LocalImportFormatSpec = when (this) {
     FormatType.CBZ,
-    FormatType.CBR -> comicLocalImportFormatSpec
+    FormatType.CBR,
+    FormatType.CB7,
+    FormatType.CBT -> comicLocalImportFormatSpec
     FormatType.EPUB -> epubLocalImportFormatSpec
     FormatType.PDF,
     FormatType.DJVU -> pdfLocalImportFormatSpec
@@ -258,7 +262,9 @@ internal fun FormatType.localImportTitleFallback(
     displayName: String,
 ): String = when (this) {
     FormatType.CBZ,
-    FormatType.CBR -> displayName.comicArchiveTitle()
+    FormatType.CBR,
+    FormatType.CB7,
+    FormatType.CBT -> displayName.comicArchiveTitle()
     FormatType.EPUB -> displayName.removeSuffixIgnoreCase(".epub")
     FormatType.PDF -> displayName.removeSuffixIgnoreCase(".pdf")
     else -> displayName.bookFileTitle()

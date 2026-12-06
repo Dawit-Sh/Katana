@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.home
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /** Home's three layouts, as the board names and describes them in the Layout and colour sheet. */
 enum class HomeLayout(val title: String, val description: String) {
@@ -80,8 +81,26 @@ fun homePalette(colour: HomeColour, dark: Boolean): HomePalette {
         up = Color(if (dark) 0xFF3FC27A else 0xFF13894A),
         goal = colour.goal.map(::Color),
         pieFill = (if (dark) longArrayOf(0xFFECEBE7, 0xFFA9A6A0, 0xFF6E6C69, 0xFF48474C) else longArrayOf(0xFF2B2A2E, 0xFF626166, 0xFF9A9894, 0xFFD3D0CA)).map(::Color),
-        pieText = if (dark) listOf(Color(0xFF111111), Color(0xFF111111), Color.White, Color.White) else List(4) { Color.White },
+        // The board's textC: dark words on the pale pieces, white on the deep ones, in light as in dark.
+        pieText = if (dark) {
+            listOf(Color(0xFF111111), Color(0xFF111111), Color.White, Color.White)
+        } else {
+            listOf(Color.White, Color.White, Color(0xFF111111), Color(0xFF111111))
+        },
     )
+}
+
+/**
+ * Words on the accent (a filled button, a picked control): the ground's colour or the ink, whichever stands out more
+ * on it. Dark words on light Lime's green, which white leaves at about 2:1.
+ */
+val HomePalette.onAccent: Color get() = if (contrastRatio(ink, accent) >= contrastRatio(bg, accent)) ink else bg
+
+/** The WCAG contrast ratio of two colours, 1 to 21. */
+internal fun contrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }
 
 val LocalHomePalette = staticCompositionLocalOf { homePalette(HomeColour.Lime, dark = true) }

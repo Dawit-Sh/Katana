@@ -167,7 +167,7 @@ internal class GrimmoryBookmarkServer(
 internal fun grimmoryPlaceOf(place: String, format: FormatType): GrimmoryBookmarkPlace? = when (format) {
     FormatType.EPUB -> GrimmoryBookmarkPlace.Cfi(place)
     FormatType.PDF -> place.toPageNumberOrNull()?.let(GrimmoryBookmarkPlace::PdfPage)
-    FormatType.CBZ, FormatType.CBR -> place.toPageNumberOrNull()?.let { page -> GrimmoryBookmarkPlace.Cfi(page.toString()) }
+    FormatType.CBZ, FormatType.CBR, FormatType.CB7, FormatType.CBT -> place.toPageNumberOrNull()?.let { page -> GrimmoryBookmarkPlace.Cfi(page.toString()) }
     else -> null
 }
 
@@ -190,7 +190,7 @@ internal fun GrimmoryBookmark.toRemoteBookmark(format: FormatType): RemoteBookma
     val place = when (format) {
         FormatType.EPUB -> cfi?.takeIf { cfiPage == null && pageNumber == null }
         FormatType.PDF -> (page ?: cfiPage)?.toString()
-        FormatType.CBZ, FormatType.CBR -> (cfiPage ?: page.takeIf { cfi == null })?.toString()
+        FormatType.CBZ, FormatType.CBR, FormatType.CB7, FormatType.CBT -> (cfiPage ?: page.takeIf { cfi == null })?.toString()
         else -> null
     } ?: return null
     return RemoteBookmark(

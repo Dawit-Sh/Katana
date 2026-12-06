@@ -101,6 +101,11 @@ private fun JournalCoverShelfPanel(
     }
     JournalPanel(modifier = modifier) {
         JournalSectionHeader(title = title, summary = summary, trailing = seeAll)
+        // One book: its cover with its title, author and day beside it, so the panel has no empty half.
+        items.singleOrNull()?.let { lone ->
+            LoneShelfItem(lone, coverImageUrlProvider, onCoverVisible, onOpen = { onOpenItem(lone) })
+            return@JournalPanel
+        }
         // A plain scrolling row (a dozen covers at most), so the panel can be measured for its row's height.
         Row(
             modifier = Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()).padding(end = 4.dp),
@@ -136,6 +141,72 @@ private fun JournalCoverShelfPanel(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** A shelf of one: the cover, and beside it the title, the author and the day it was finished. */
+@Composable
+private fun LoneShelfItem(
+    summary: JournalItemSummary,
+    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
+    onOpen: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .padding(top = 14.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onOpen),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.width(CoverShelfWidth)) {
+            JournalCoverArt(
+                item = summary.item,
+                catalogItem = summary.catalogItem,
+                coverImageUrlProvider = coverImageUrlProvider,
+                onCoverVisible = onCoverVisible,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(2f / 3f)
+                    .clip(RoundedCornerShape(7.dp)),
+            )
+            summary.entry?.rating?.let { rating ->
+                RatingBadge(
+                    state = ratingBadgeState(rating),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp),
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = summary.item.displayTitle,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 21.sp),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            summary.item.displaySubtitle?.let { subtitle ->
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            summary.finishedAtEpochMillis?.let { finishedAt ->
+                Text(
+                    text = "Finished ${formatShortDate(finishedAt)}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }

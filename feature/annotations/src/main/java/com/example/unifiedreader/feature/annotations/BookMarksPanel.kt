@@ -11,26 +11,39 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,10 +55,12 @@ import com.example.unifiedreader.ui.components.AppToastIcon
 import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.AppToastState
 import com.example.unifiedreader.ui.components.AppTonalButton
+import kotlinx.coroutines.flow.first
 
 /** What every reader's marks panel says. */
 object BookMarksPanelCopy {
     const val Panel = "Marks in this book"
+    const val AddNoteHere = "Add a note here"
     const val PanelButton = "Highlights, bookmarks and words"
     const val HighlightsSection = "Highlights"
     const val WordsSection = "Saved words"
@@ -97,6 +112,8 @@ class BookMarksPanelActions(
     val onNameBookmark: (bookmark: ReaderBookmark, title: String, note: String) -> Unit,
     val onDeleteWord: (SavedWord) -> Unit,
     val export: BookMarksExport,
+    /** A note with no passage at the reader's place (his own idea there); null where a reader has none. */
+    val onAddNote: (() -> Unit)? = null,
 )
 
 /**
@@ -150,6 +167,16 @@ fun ColumnScope.BookMarksPanelBody(
             words = words.filter { MarkSearch.matches(it, query) },
         )
     }
+    // The list takes the room its rows need (up to what the panel has), so Add a note here and Export sit right
+    // under the last row and a bottom sheet ends there, with no empty band between them. While a search narrows it
+    // the list keeps the height it had, so the panel doesn't jump as he types.
+    val density = LocalDensity.current
+    var unsearchedHeight by remember { mutableIntStateOf(0) }
+    val keepHeight = if (query.isNotBlank() && unsearchedHeight > 0) {
+        Modifier.heightIn(min = with(density) { unsearchedHeight.toDp() })
+    } else {
+        Modifier
+    }
     BookMarksList(
         rows = rows,
         emptyText = if (query.isNotBlank()) BookMarksPanelCopy.NothingFound else emptyText,
@@ -157,9 +184,25 @@ fun ColumnScope.BookMarksPanelBody(
         actions = actions,
         onJumped = onDismissRequest,
         onEditBookmark = { bookmark -> editing = bookmark },
-        modifier = Modifier.weight(1f).then(modifier),
+        modifier = Modifier
+            .weight(1f, fill = false)
+            .then(keepHeight)
+            .onSizeChanged { if (query.isBlank()) unsearchedHeight = it.height }
+            .then(modifier),
     )
+    actions.onAddNote?.let { addNote -> BookMarksAddNoteFooter(onClick = addNote) }
     BookMarksExportFooter(export = actions.export)
+}
+
+/** A note here: his own words at the page he is on, with no passage. */
+@Composable
+private fun BookMarksAddNoteFooter(onClick: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().padding(start = AppLayout.menuInset, end = AppLayout.menuInset, top = AppLayout.menuInset)) {
+        AppTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Icon(imageVector = AppIcons.Add, contentDescription = null, modifier = Modifier.size(ButtonIcon))
+            Text(text = BookMarksPanelCopy.AddNoteHere, modifier = Modifier.padding(start = AppLayout.headingGap))
+        }
+    }
 }
 
 /** One line of the marks list. */
@@ -233,6 +276,13 @@ internal fun bookMarksStartRow(rows: List<BookMarksRow>, here: Double?): Int {
     return if (above is BookMarksRow.Title || above is BookMarksRow.Chapter) target - 1 else target
 }
 
+/**
+ * The row to scroll to so the top row shows whole: the list opened at a row so near the end that it stopped at its
+ * last row ([atEnd]) with the top row partly above the top ([firstOffset] > 0). Null when the top row is whole.
+ */
+internal fun bookMarksWholeTopRow(firstIndex: Int, firstOffset: Int, atEnd: Boolean): Int? =
+    firstIndex.takeIf { atEnd && firstOffset > 0 }
+
 /** The rows of kind [T], each with how far through the book it is. */
 private inline fun <reified T : BookMarksRow> List<BookMarksRow>.placesOf(progressionOf: (T) -> Double?): List<Pair<Int, Double?>> =
     mapIndexedNotNull { index, row -> (row as? T)?.let { index to progressionOf(it) } }
@@ -249,13 +299,23 @@ private fun BookMarksList(
 ) {
     val context = LocalContext.current
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = startAt)
+    // Opening at a row near the end, the list stops at its last row and the row on top shows cut in half (a chapter's
+    // heading under the search box). Once it is laid out, that row moves down to show whole.
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
+        bookMarksWholeTopRow(
+            firstIndex = listState.firstVisibleItemIndex,
+            firstOffset = listState.firstVisibleItemScrollOffset,
+            atEnd = !listState.canScrollForward,
+        )?.let { listState.scrollToItem(it) }
+    }
     val jump = { locatorJson: String ->
         actions.onJump(locatorJson)
         onJumped()
     }
     LazyColumn(
         state = listState,
-        modifier = modifier,
+        modifier = modifier.wholeRowsBelow(listState),
         contentPadding = PaddingValues(horizontal = AppLayout.menuInset, vertical = AppLayout.headingGap),
         verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
@@ -335,13 +395,20 @@ private fun HighlightRow(highlight: ReaderHighlight, onClick: () -> Unit) {
                 .height(MarkHeight)
                 .background(Color(highlight.color.argb)),
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = highlight.text,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = HighlightLines,
-                overflow = TextOverflow.Ellipsis,
-            )
+        // A note with no passage (his own idea at a place) shows just the note beside its mark, with no blank line.
+        val passage = highlight.text.isNotBlank()
+        Column(
+            modifier = Modifier.weight(1f).then(if (passage) Modifier else Modifier.heightIn(min = MarkHeight)),
+            verticalArrangement = if (passage) Arrangement.Top else Arrangement.Center,
+        ) {
+            if (passage) {
+                Text(
+                    text = highlight.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = HighlightLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             highlight.note?.let { note ->
                 Text(
                     text = note,
@@ -389,3 +456,26 @@ private const val NoteLines = 2
 private val MarkWidth = 3.dp
 private val MarkHeight = 40.dp
 private val ButtonIcon = 18.dp
+
+// The row the list's bottom edge cuts through fades as a whole, by how much of it shows (gone while only a sliver
+// shows), so no half row ever shows over Add a note here. The rows above it stay whole, and at the end of the list no
+// row is cut, so nothing fades.
+private fun Modifier.wholeRowsBelow(state: LazyListState): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val info = state.layoutInfo
+        val h = size.height
+        val cut = info.visibleItemsInfo.lastOrNull { row ->
+            val y = row.offset - info.viewportStartOffset
+            y < h && y + row.size > h
+        } ?: return@drawWithContent
+        val y = (cut.offset - info.viewportStartOffset).toFloat()
+        val shown = ((h - y) / cut.size).coerceIn(0f, 1f)
+        drawRect(
+            Color.Black.copy(alpha = shown * shown * shown * shown),
+            topLeft = Offset(0f, y),
+            size = Size(size.width, h - y),
+            blendMode = BlendMode.DstIn,
+        )
+    }

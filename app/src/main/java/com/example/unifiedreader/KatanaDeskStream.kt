@@ -62,7 +62,7 @@ internal enum class KatanaDeskStreamKind { Bytes, Pages }
 /** How a desk book of this format streams from a desk serving [features]; null when it is downloaded to open. */
 internal fun FormatType.katanaDeskStreamKind(features: Set<String>): KatanaDeskStreamKind? = when (this) {
     FormatType.EPUB, FormatType.PDF -> KatanaDeskStreamKind.Bytes.takeIf { KATANA_DESK_STREAM_FEATURE in features }
-    FormatType.CBZ, FormatType.CBR, FormatType.DJVU -> KatanaDeskStreamKind.Pages.takeIf { KATANA_DESK_PAGES_FEATURE in features }
+    FormatType.CBZ, FormatType.CBR, FormatType.CB7, FormatType.CBT, FormatType.DJVU -> KatanaDeskStreamKind.Pages.takeIf { KATANA_DESK_PAGES_FEATURE in features }
     // MOBI, AZW, AZW3 and FB2 become EPUBs here first, from the whole file.
     FormatType.MOBI, FormatType.AZW, FormatType.AZW3, FormatType.FB2 -> null
 }
@@ -290,7 +290,7 @@ internal fun djvuPageWidth(widthPx: Int): Int {
     return (((widthPx.coerceAtLeast(1) + step - 1) / step) * step).coerceAtMost(KATANA_DESK_DJVU_MAX_WIDTH)
 }
 
-private val KatanaDeskComicFormats = setOf(FormatType.CBZ, FormatType.CBR)
+private val KatanaDeskComicFormats = setOf(FormatType.CBZ, FormatType.CBR, FormatType.CB7, FormatType.CBT)
 
 /** What a desk serves when it serves books by range (hello's `features`). */
 internal const val KATANA_DESK_STREAM_FEATURE = "stream"

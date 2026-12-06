@@ -905,6 +905,10 @@ fun EpubReaderScreen(
                                         jumpTo(locator)
                                     },
                                     here = currentProgress,
+                                    onAddNote = {
+                                        openPanel = null
+                                        controller.noteHere(currentLocator)
+                                    },
                                 )
                             }
                         }

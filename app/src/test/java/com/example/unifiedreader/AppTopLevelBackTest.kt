@@ -20,6 +20,25 @@ class AppTopLevelBackTest {
     }
 
     @Test
+    fun `back from notes goes to home, where its tab was opened from`() {
+        assertEquals(TopLevelDestination.Home, topLevelBackTarget(TopLevelDestination.Notes))
+    }
+
+    @Test
+    fun `back from the words and journal tabs goes to home`() {
+        listOf(TopLevelDestination.MyWords, TopLevelDestination.Journal).forEach { screen ->
+            assertEquals(screen.name, TopLevelDestination.Home, topLevelBackTarget(screen, TopLevelDestination.Library, tabs = true))
+        }
+    }
+
+    @Test
+    fun `back from settings opened from home goes to home, from the library to the library`() {
+        assertEquals(TopLevelDestination.Home, topLevelBackTarget(TopLevelDestination.Settings, TopLevelDestination.Home, tabs = true))
+        assertEquals(TopLevelDestination.Library, topLevelBackTarget(TopLevelDestination.Settings, TopLevelDestination.Library, tabs = true))
+        assertEquals(TopLevelDestination.Library, topLevelBackTarget(TopLevelDestination.Lists, TopLevelDestination.Library, tabs = true))
+    }
+
+    @Test
     fun `back from every screen the menu opens goes to the library`() {
         listOf(
             TopLevelDestination.Lists,

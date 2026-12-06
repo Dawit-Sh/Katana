@@ -12,6 +12,7 @@ import com.example.unifiedreader.data.grimmory.GrimmoryAnnotationCreate
 import com.example.unifiedreader.data.grimmory.GrimmoryAnnotationWrite
 import com.example.unifiedreader.data.grimmory.GrimmoryAnnotationsApi
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
+import com.example.unifiedreader.data.grimmory.GrimmoryNoteFields
 import com.example.unifiedreader.data.grimmory.GrimmorySignedOutException
 import com.example.unifiedreader.data.grimmory.GrimmoryUnauthorizedException
 import com.example.unifiedreader.feature.annotations.AnnotatedBook
@@ -21,6 +22,7 @@ import com.example.unifiedreader.feature.annotations.HighlightServerAnswer
 import com.example.unifiedreader.feature.annotations.HighlightSyncEngine
 import com.example.unifiedreader.feature.annotations.HighlightSyncStore
 import com.example.unifiedreader.feature.annotations.HighlightUpload
+import com.example.unifiedreader.feature.annotations.NoteMeta
 import com.example.unifiedreader.feature.annotations.RemoteHighlight
 import com.example.unifiedreader.feature.annotations.highlightColorFromServer
 import com.example.unifiedreader.feature.annotations.highlightStyleFromServer
@@ -170,11 +172,18 @@ class GrimmoryHighlightSync @Inject constructor(
     }
 }
 
+/**
+ * [noteFields]: the server is Katana Desk, which keeps a card's kind, tags and Review place, and this phone's id for
+ * a card it made; Grimmory gets none of them.
+ */
 internal class GrimmoryHighlightServer(
     private val annotations: GrimmoryAnnotationsApi,
     private val token: String,
     private val bookId: String,
+    private val noteFields: Boolean = false,
 ) : HighlightServer {
+    override val keepsNotesWithoutPassage: Boolean get() = noteFields
+
     override suspend fun create(upload: HighlightUpload.Create): HighlightServerAnswer = annotations.create(
         token,
         GrimmoryAnnotationCreate(
@@ -185,13 +194,20 @@ internal class GrimmoryHighlightServer(
             style = upload.style.serverName,
             note = upload.note,
             chapterTitle = upload.chapterTitle,
+            noteFields = upload.noteMeta.toFields().takeIf { noteFields },
+            uuid = upload.localId.takeIf { noteFields },
         ),
     ).toAnswer()
 
     override suspend fun update(upload: HighlightUpload.Update): HighlightServerAnswer = annotations.update(
         token,
         upload.remoteId,
-        GrimmoryAnnotationChange(color = upload.color.toServerHex(), style = upload.style.serverName, note = upload.note.orEmpty()),
+        GrimmoryAnnotationChange(
+            color = upload.color.toServerHex(),
+            style = upload.style.serverName,
+            note = upload.note.orEmpty(),
+            noteFields = upload.noteMeta.toFields().takeIf { noteFields },
+        ),
     ).toAnswer()
 
     override suspend fun delete(upload: HighlightUpload.Delete): Boolean = annotations.delete(token, upload.remoteId)
@@ -214,4 +230,7 @@ internal fun GrimmoryAnnotation.toRemoteHighlight(): RemoteHighlight = RemoteHig
     chapterTitle = chapterTitle,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis,
+    noteMeta = noteFields?.let { fields -> NoteMeta(fields.kind, fields.tags, fields.reviewAt, fields.reviewOut) },
 )
+
+private fun NoteMeta.toFields() = GrimmoryNoteFields(kind = kind, tags = tags, reviewAt = reviewAtEpochMillis, reviewOut = reviewOut)

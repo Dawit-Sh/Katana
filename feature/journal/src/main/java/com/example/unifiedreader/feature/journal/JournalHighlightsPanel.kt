@@ -28,7 +28,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListRowDefaults
@@ -71,13 +70,17 @@ internal fun JournalHighlightsPanel(
     }
 }
 
-/** A highlight's words in the book face, or a saved word, over the book it is from. */
+/**
+ * A highlight's note in his own words (never the passage: no spoilers outside Notes; "A passage you kept" when he wrote
+ * none), or a saved word, over the book it is from.
+ */
 @Composable
 private fun MarkRow(line: JournalMarkLine) {
+    val ownWords = (line as? JournalMarkLine.Highlight)?.note?.takeIf(String::isNotBlank)
     val (bar, mainText, underText) = when (line) {
         is JournalMarkLine.Highlight -> Triple(
             Color(line.color.argb),
-            "“${line.text}”",
+            ownWords ?: "A passage you kept",
             "${line.bookTitle} · ${markDay(line.atEpochMillis)}",
         )
         is JournalMarkLine.Word -> Triple(
@@ -98,10 +101,14 @@ private fun MarkRow(line: JournalMarkLine) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = mainText,
-                style = if (line is JournalMarkLine.Highlight) {
-                    AppBookType.title(MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Normal))
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 15.sp,
+                    fontWeight = if (line is JournalMarkLine.Highlight) FontWeight.Normal else FontWeight.SemiBold,
+                ),
+                color = if (line is JournalMarkLine.Highlight && ownWords == null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 } else {
-                    MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    MaterialTheme.colorScheme.onSurface
                 },
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

@@ -1,0 +1,7 @@
+{"at":1764950400000,"period":"month","days":[
+{"day":"2026-12-04","seconds":0,"pcSeconds":0,"deviceSeconds":0,"pages":0,"sittings":[],"books":[],"notes":[],"noteUuids":[],"kept":[],"highlights":0,"words":[]},
+{"day":"2026-12-05","seconds":1500,"pcSeconds":1080,"deviceSeconds":420,"pages":47,"sittings":[[1764913740000,1764914280000,"pc",40],[1764932400000,1764932820000,"device",77],[1764945000000,1764945540000,"pc",9]],
+ "books":[{"bookId":40,"title":"The Prince","seconds":540,"pages":8,"device":"pc"},{"bookId":null,"title":"Clover v01","seconds":420,"pages":17,"device":"device"},{"bookId":9,"title":"Master Keaton v01","seconds":540,"pages":22,"device":"both"}],
+ "notes":[12],"noteUuids":["6f1c2a9e-1111-4c1d-9e0a-aa0000000012"],"kept":[{"id":12,"uuid":"6f1c2a9e-1111-4c1d-9e0a-aa0000000012","kind":"insp","text":"Easy rise, hard summit.","bookId":40,"chapter":"ch. VII"},{"id":13,"uuid":"x","kind":"idea","text":"","bookId":40,"chapter":null}],
+ "highlights":2,"words":[{"word":"desist","meaning":"to stop doing something","bookId":40},{"word":"","meaning":"blank: left out","bookId":40}]}],
+"books":[{"bookId":40,"title":"The Prince","author":"Niccolò Machiavelli","seconds":6420,"pages":257,"sittings":9,"notes":7,"words":11,"lastAt":1764914280000,"fraction":0.31},{"title":"no id: left out"}]}

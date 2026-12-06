@@ -118,8 +118,14 @@ internal class LocalDocumentImportProbe(
         displayName: String,
         uri: Uri,
     ): ResolvedComicArchive? {
+        // What the file's first bytes say first (a 7-Zip archive named .cbz is a CB7), then what its name says.
+        val signatureFormat = context.comicArchiveFormatAt(uri)
         val prioritizedCodecs = comicArchiveCodecs.sortedByDescending { codec ->
-            if (codec.matchesFileName(displayName)) 1 else 0
+            when {
+                codec.format == signatureFormat -> 2
+                codec.matchesFileName(displayName) -> 1
+                else -> 0
+            }
         }
         for (codec in prioritizedCodecs) {
             val resolvedArchive = runSuspendCatching {

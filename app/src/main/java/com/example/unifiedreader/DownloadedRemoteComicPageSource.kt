@@ -82,7 +82,7 @@ class DownloadedRemoteComicPageSource @Inject constructor(
         item: ReadableItem,
     ): ComicPagesUnavailableDiagnostic {
         val unsupportedFormatMessage = if (!item.format.isComicReaderFormat()) {
-            "Downloaded comic reader supports CBZ/CBR only."
+            "Downloaded comic reader supports CBZ, CBR, CB7 and CBT only."
         } else {
             null
         }
@@ -208,7 +208,7 @@ class DownloadedRemoteComicPageSource @Inject constructor(
         item: ReadableItem,
         uri: Uri,
     ): ResolvedComicArchive? {
-        val codecs = prioritizedCodecs(item)
+        val codecs = prioritizedCodecs(item, uri)
         var firstResolvedArchive: ResolvedComicArchive? = null
         codecs.forEach { codec ->
             val allEntries = codec.listEntries(
@@ -231,12 +231,16 @@ class DownloadedRemoteComicPageSource @Inject constructor(
         return firstResolvedArchive
     }
 
-    private fun prioritizedCodecs(
+    /**
+     * The format this file was read as before, then the one its first bytes say (a Kavita "Archive" comic is labelled
+     * CBZ whether it is a ZIP, a RAR, a 7-Zip or a tar file), then the label, then the rest.
+     */
+    private suspend fun prioritizedCodecs(
         item: ReadableItem,
+        uri: Uri,
     ): List<ComicArchiveCodec> {
-        val preferredFormat = archiveFormatByItemId[item.id] ?: item.format
-        val preferredCodec = comicArchiveCodecs.firstOrNull { codec -> codec.format == preferredFormat }
-        return listOfNotNull(preferredCodec) + comicArchiveCodecs.filterNot { codec -> codec === preferredCodec }
+        val signatureFormat = withContext(appDispatchers.io) { context.comicArchiveFormatAt(uri) }
+        return comicArchiveCodecs.preferring(archiveFormatByItemId[item.id], signatureFormat, item.format)
     }
 
     private suspend fun readFirstBytes(
@@ -299,6 +303,7 @@ class DownloadedRemoteComicPageSource @Inject constructor(
         clearItem(itemId)
         ZipComicArchiveCodec.clearLocalArchiveCache(context)
         RarComicArchiveCodec.clearLocalArchiveCache(context)
+        LibArchiveComicArchiveCodec.clearLocalArchiveCache(context)
     }
 }
 

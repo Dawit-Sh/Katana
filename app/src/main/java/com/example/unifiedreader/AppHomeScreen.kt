@@ -1,7 +1,12 @@
 package com.example.unifiedreader
 
 import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +27,7 @@ import com.example.unifiedreader.feature.annotations.WordState
 import com.example.unifiedreader.feature.annotations.meaningLine
 import com.example.unifiedreader.feature.annotations.wordState
 import com.example.unifiedreader.feature.home.CoverStandIn
+import com.example.unifiedreader.feature.home.DEFAULT_PHONE_NAME
 import com.example.unifiedreader.feature.home.HomeActions
 import com.example.unifiedreader.feature.home.HomeBookRef
 import com.example.unifiedreader.feature.home.HomeColour
@@ -36,8 +42,12 @@ import com.example.unifiedreader.feature.home.HomeUiModel
 import com.example.unifiedreader.feature.home.HomeWord
 import com.example.unifiedreader.feature.home.HomeWordBook
 import com.example.unifiedreader.feature.home.HomeWordState
+import com.example.unifiedreader.feature.home.KatanaTab
+import com.example.unifiedreader.feature.home.KatanaTabBar
 import com.example.unifiedreader.feature.home.LocalHomeDashboard
+import com.example.unifiedreader.feature.home.homeInitial
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.ui.components.AppToastIcon
 import com.example.unifiedreader.ui.components.AppToastMessage
@@ -56,8 +66,26 @@ class AppHomeViewModel @Inject constructor(
     @ApplicationContext context: Context,
     val dashboard: KatanaDeskDashboardRepository,
     private val deskSheet: KatanaDeskSheetState,
+    /** The pairing with Katana Desk: the desk's name for the header's badge, this phone's id in the desk's devices. */
+    val connection: KatanaDeskConnection,
 ) : ViewModel() {
     val preferences = HomePreferences(context)
+
+    /** The header's sun / moon, which remembers the light and the dark theme he last had. */
+    val themeToggle = KatanaThemeToggle(context)
+
+    /** This phone's name as he set it, else its model ("Galaxy A15"), for the devices sheet. */
+    val deviceModel: String = runCatching { Settings.Global.getString(context.contentResolver, DEVICE_NAME) }.getOrNull()
+        ?.takeIf(String::isNotBlank) ?: Build.MODEL.orEmpty()
+
+    /**
+     * This phone's name as it gave it to the desk when pairing ("samsung SM-A155F"), so a book the desk says was read
+     * last there reads "this phone". Made the way KatanaDesk.kt's deviceName() makes it.
+     */
+    val deskDeviceName: String = listOf(Build.MANUFACTURER, Build.MODEL)
+        .filter { !it.isNullOrBlank() }
+        .distinctBy(String::lowercase)
+        .joinToString(" ")
 
     init {
         dashboard.start()
@@ -88,10 +116,66 @@ internal fun HomeRoute(
     modifier: Modifier = Modifier,
     home: AppHomeViewModel = hiltViewModel(),
 ) {
+    val parts = rememberHomeParts(uiState, viewModel, sessions, readingGoal, onReadingGoalChange, myWords, onOpenTopLevel, onOpenBookPage, onOpenMenu, home)
+    HomeScreen(
+        model = parts.model,
+        actions = parts.actions,
+        modifier = modifier,
+        dark = parts.dark,
+        showBottomBar = showBottomBar,
+        cover = parts.cover,
+    )
+}
+
+/** What Home, Notes and the Journal share: Home's figures and words, its taps, and a book's cover. */
+internal class HomeParts(
+    val model: HomeUiModel,
+    val actions: HomeActions,
+    val cover: HomeCover,
+    val itemsById: Map<String, ReadableItem>,
+    val dark: Boolean,
+)
+
+/**
+ * A screen of the app's own (Library, Words) with the board's tab bar under it, [current] active; Home's colour, the
+ * theme's light or dark. With no [onTab] (the tablet's rail), just the screen.
+ */
+@Composable
+internal fun KatanaTabbedScreen(
+    current: KatanaTab,
+    onTab: ((KatanaTab) -> Unit)?,
+    modifier: Modifier = Modifier,
+    home: AppHomeViewModel = hiltViewModel(),
+    content: @Composable () -> Unit,
+) {
+    if (onTab == null) return Box(modifier) { content() }
+    val colour by home.preferences.colour.collectAsStateWithLifecycle()
+    val dark = MaterialTheme.colorScheme.background.luminance() < HALF
+    Column(modifier) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        KatanaTabBar(current, colour, dark, onTab)
+    }
+}
+
+@Composable
+internal fun rememberHomeParts(
+    uiState: AppUiState,
+    viewModel: AppViewModel,
+    sessions: List<JournalReadingSession>,
+    readingGoal: Int,
+    onReadingGoalChange: ((Int) -> Unit)?,
+    myWords: AppMyWordsScreen?,
+    onOpenTopLevel: (TopLevelDestination) -> Unit,
+    onOpenBookPage: (ReadableItem) -> Unit,
+    onOpenMenu: (() -> Unit)?,
+    home: AppHomeViewModel = hiltViewModel(),
+): HomeParts {
     LaunchedEffect(home) { home.refresh() }
     val desk by home.dashboard.state.collectAsStateWithLifecycle()
     val layout by home.preferences.layout.collectAsStateWithLifecycle()
     val colour by home.preferences.colour.collectAsStateWithLifecycle()
+    val paired by home.connection.paired.collectAsStateWithLifecycle()
+    val phoneId = remember(paired) { if (paired != null) home.connection.deviceId else "" }
     val words = myWords?.words?.collectAsStateWithLifecycle()?.value.orEmpty()
     val meanings = myWords?.meanings?.collectAsStateWithLifecycle()?.value.orEmpty()
     // The clock for "2 h ago" and the greeting, a tick a minute.
@@ -135,10 +219,17 @@ internal fun HomeRoute(
         source = source,
         layout = layout,
         colour = colour,
-        goalMinutes = dashboard?.goal?.minutes?.takeIf { source is HomeSource.Desk || source is HomeSource.Cached } ?: readingGoal,
+        // The phone's own goal, the one its Journal and Settings show and Home's goal menu sets, paired or not.
+        goalMinutes = readingGoal,
         wordBooks = wordBooks,
         nowEpochMillis = now,
+        deviceModel = home.deviceModel,
+        phoneName = home.deskDeviceName.ifBlank { DEFAULT_PHONE_NAME },
+        phoneId = phoneId,
+        // The signed-in Grimmory user's initial, else the paired desk's; none known shows the menu mark.
+        initial = homeInitial(uiState.grimmoryConnection.username.takeIf { uiState.grimmoryConnection.hasStoredSession }, paired?.name),
     )
+    val dark = MaterialTheme.colorScheme.background.luminance() < HALF
     val toasts = LocalAppToastState.current
     val notHere: () -> Unit = { toasts?.show(AppToastMessage(text = "That book isn't on this phone's list yet. It comes with the next sync.", icon = AppToastIcon.Error)) }
     val actions = object : HomeActions {
@@ -181,6 +272,12 @@ internal fun HomeRoute(
         override fun openSettings() = onOpenTopLevel(TopLevelDestination.Settings)
 
         override fun openJournal() = onOpenTopLevel(TopLevelDestination.Journal)
+
+        override fun openNotes() = onOpenTopLevel(TopLevelDestination.Notes)
+
+        override fun openHome() = onOpenTopLevel(TopLevelDestination.Home)
+
+        override fun toggleTheme() = viewModel.onThemeModeSelected(home.themeToggle.next(uiState.themeMode, dark))
 
         override fun openMenu() {
             onOpenMenu?.invoke()
@@ -228,14 +325,7 @@ internal fun HomeRoute(
             }
         }
     }
-    HomeScreen(
-        model = model,
-        actions = actions,
-        modifier = modifier,
-        dark = MaterialTheme.colorScheme.background.luminance() < HALF,
-        showBottomBar = showBottomBar,
-        cover = cover,
-    )
+    return HomeParts(model, actions, cover, itemsById, dark)
 }
 
 /**
@@ -274,3 +364,27 @@ internal fun homeWordBooks(words: List<SavedWord>, meanings: Map<String, String>
 private const val MINUTE_MILLIS = 60_000L
 private const val LOCAL_REFRESH_MILLIS = 600_000L
 private const val HALF = 0.5f
+private const val DEVICE_NAME = "device_name"
+
+/**
+ * The sun / moon in the header: to the light theme he last had (Paper the first time) and back to the dark one he last
+ * had (Graphite the first time). The themes he picks in Settings stay as they are; this only swaps light and dark.
+ */
+class KatanaThemeToggle(context: Context) {
+    private val prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+
+    fun next(current: ThemeMode, showingDark: Boolean): ThemeMode {
+        if (!current.followsDevice) prefs.edit().putString(if (current.isDark) KEY_DARK else KEY_LIGHT, current.storageValue).apply()
+        return if (showingDark) {
+            ThemeMode.fromStorageValue(prefs.getString(KEY_LIGHT, null)).takeIf { !it.isDark && !it.followsDevice && prefs.contains(KEY_LIGHT) } ?: ThemeMode.Paper
+        } else {
+            ThemeMode.fromStorageValue(prefs.getString(KEY_DARK, null)).takeIf { it.isDark && prefs.contains(KEY_DARK) } ?: ThemeMode.Graphite
+        }
+    }
+
+    private companion object {
+        const val PREFERENCES = "katana_theme_toggle"
+        const val KEY_LIGHT = "light"
+        const val KEY_DARK = "dark"
+    }
+}

@@ -110,6 +110,7 @@ fun LibraryTopBarMoreMenu(
     refresh: LibraryRefreshAction? = null,
     showSelectionTip: Boolean = false,
     localBooks: LibraryLocalBookItems? = null,
+    onOpenLists: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val refreshing = refresh?.refreshing == true
@@ -131,6 +132,8 @@ fun LibraryTopBarMoreMenu(
             onDismissRequest = { expanded = false },
             modifier = Modifier.width(LibraryTopBarMenuWidth),
         ) {
+            // Lists live inside Library since the phone's bottom bar became Home, Library, Notes, Words, Journal.
+            onOpenLists?.let { LocalBookMenuItem("Lists", AppIcons.ViewList, it) { expanded = false } }
             LocalBookMenuItems(onImportFile, localBooks) { expanded = false }
             if (refresh != null) {
                 AppMenuItem(

@@ -82,6 +82,26 @@ class RemoteDocumentDownloadRepositoryTest {
     }
 
     @Test
+    fun `a CB7 chapter downloaded before CB7 had its own name is still found under its old cbz name`() = runBlocking {
+        val repository = TestRemoteDocumentDownloadRepository(
+            cacheInvalidationDispatcher = DownloadedRemoteComicCacheInvalidationDispatcher(),
+            formats = setOf(FormatType.CBZ, FormatType.CB7),
+        )
+        val before = testRemoteComic(id = "old-name")
+        repository.downloadToLocalStorage(before)
+        val oldFile = File(checkNotNull(repository.storedDocumentUri(before)?.path))
+        assertTrue(oldFile.name.endsWith(".cbz"))
+        // the same chapter, now known as CB7
+        val now = before.copy(format = FormatType.CB7)
+
+        assertEquals(oldFile.path, repository.storedDocumentUri(now)?.path)
+        assertEquals(setOf(now.id), repository.storedDocumentItemIds(listOf(now)))
+        assertEquals("downloaded:old-name", File(checkNotNull(repository.downloadToLocalStorage(now)?.path)).readText())
+        assertEquals(true, repository.deleteStoredDocument(now))
+        assertNull(repository.storedDocumentUri(now))
+    }
+
+    @Test
     fun `removing a book or its download forgets the bytes a broken-off download kept`() = runBlocking {
         val repository = TestRemoteDocumentDownloadRepository(
             cacheInvalidationDispatcher = DownloadedRemoteComicCacheInvalidationDispatcher(),
@@ -104,11 +124,12 @@ private class TestRemoteDocumentDownloadRepository(
     private val cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
     // Each first try writes this much, then the connection drops.
     private val breakOffAfter: String? = null,
+    formats: Set<FormatType> = setOf(FormatType.CBZ),
 ) : RemoteDocumentDownloadRepository<TestDownloadStoredSession>(
     context = ApplicationProvider.getApplicationContext(),
     sourceType = SourceType.KAVITA,
     storageDirectoryName = "test-remote-document-downloads",
-    supportedFormats = setOf(FormatType.CBZ),
+    supportedFormats = formats,
     sessionStore = TestDownloadSourceSessionStore(
         TestDownloadStoredSession(
             sourceType = SourceType.KAVITA,

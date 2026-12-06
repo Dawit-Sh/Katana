@@ -826,7 +826,7 @@ private class KatanaDeskBookSync(
     }
 
     private suspend fun syncHighlights(api: GrimmoryApi, token: String, book: AnnotatedBook, bookId: String, tally: KatanaDeskTally) {
-        val server = CountingHighlightServer(GrimmoryHighlightServer(api.annotations, token, bookId), tally)
+        val server = CountingHighlightServer(GrimmoryHighlightServer(api.annotations, token, bookId, noteFields = true), tally)
         repeat(MAX_ROUNDS) {
             val list = api.annotations.bookHighlights(token, bookId).map(GrimmoryAnnotation::toRemoteHighlight)
             if (highlights.syncBook(book, list, server) == HighlightBookSync.Done) return

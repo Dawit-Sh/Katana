@@ -111,6 +111,29 @@ fun placeLine(fraction: Double, page: Int?, pages: Int?): String = when {
 
 fun percentOf(fraction: Double): Int = (fraction * PERCENT).roundToLong().toInt().coerceIn(0, 100)
 
+/** A book's progress as its card writes it (the board's "9% · p. 20 of 222"), or the percent alone without its pages. */
+fun progressLine(fraction: Double, page: Int?, pages: Int?): String {
+    val percent = "${percentOf(fraction)}%"
+    return if (page != null && pages != null && pages > 0) "$percent · p. $page of $pages" else percent
+}
+
+/** The avatar's letter: the first letter or digit of the first of [names] that has one ("abrham" → "A"); blank if none. */
+fun homeInitial(vararg names: String?): String =
+    names.asSequence().filterNotNull().mapNotNull { name -> name.firstOrNull(Char::isLetterOrDigit) }.firstOrNull()?.uppercase().orEmpty()
+
+/** A device's name as short as it still reads: the maker dropped from "samsung SM-A155F" ("SM-A155F"), others as they are. */
+fun shortDeviceName(name: String): String {
+    val words = name.trim().split(SPACES)
+    return if (words.size > 1 && words.first().lowercase() in DEVICE_MAKERS) words.drop(1).joinToString(" ") else name.trim()
+}
+
+/** The makers Android puts before a phone's model in its name (Build.MANUFACTURER). */
+private val DEVICE_MAKERS = setOf(
+    "samsung", "google", "xiaomi", "oneplus", "motorola", "oppo", "vivo", "realme", "huawei", "honor", "nokia", "hmd", "sony",
+    "lge", "lg", "asus", "lenovo", "fairphone", "tcl", "zte", "infinix", "tecno", "itel",
+)
+private val SPACES = Regex("\\s+")
+
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.US)
 private val DAY_SHORT = DateTimeFormatter.ofPattern("EEE d", Locale.US)

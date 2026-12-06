@@ -25,6 +25,12 @@ interface HighlightServer {
 
     /** False when the server no longer had it, which is as good as removed. */
     suspend fun delete(upload: HighlightUpload.Delete): Boolean
+
+    /**
+     * True for a server that keeps a note with no passage but leaves it out of a book's list (Katana Desk: those come
+     * through its notes route). A server that doesn't (Grimmory) never gets one: it stays on this device.
+     */
+    val keepsNotesWithoutPassage: Boolean get() = false
 }
 
 sealed interface HighlightServerAnswer {
@@ -71,6 +77,9 @@ interface HighlightSyncStore {
     suspend fun lostOnServer(localId: String)
 
     suspend fun refused(localId: String, expectedUpdatedAt: Long)
+
+    /** Notes with no passage this device sent that their server says it removed ([ids]: this device's ids). */
+    suspend fun notesRemovedOnServer(ids: List<String>) = Unit
 }
 
 /**
@@ -90,7 +99,7 @@ class HighlightSyncEngine(
         server: HighlightServer,
     ): HighlightBookSync {
         val rows = store.rowsOf(book.itemId)
-        val plan = planHighlightSync(book, rows, remote, now(), newId)
+        val plan = planHighlightSync(book, rows, remote, now(), newId, server.keepsNotesWithoutPassage)
         if (plan.needsPlaces) return HighlightBookSync.NeedsPlaces
         // Many gone from the server at once is held for the reader to answer, not removed here.
         val kept = rows.filterNot(ReaderHighlightEntity::deleted).mapTo(mutableSetOf(), ReaderHighlightEntity::id)
@@ -165,6 +174,9 @@ class RoomHighlightSyncStore(
     override suspend fun refused(localId: String, expectedUpdatedAt: Long) =
         io { dao.setSyncStateIfUnchanged(localId, HIGHLIGHT_ON_DEVICE, expectedUpdatedAt) }
 
+    override suspend fun notesRemovedOnServer(ids: List<String>) =
+        io { ids.chunked(NOTE_IDS_PER_QUERY).forEach(dao::purgeNotesRemovedOnServer) }
+
     private suspend fun <T> io(block: () -> T): T = withContext(ioDispatcher) { block() }
 }
 
@@ -190,3 +202,6 @@ private fun ReaderHighlightEntity.keepingPlaceOf(stored: ReaderHighlightEntity):
         remoteCfi = remoteCfi ?: stored.remoteCfi,
     )
 }
+
+// Well under SQLite's 999 bound arguments.
+private const val NOTE_IDS_PER_QUERY = 500

@@ -69,6 +69,8 @@ internal fun HtmlDecorationTemplates.withEpubHighlightStyles(): HtmlDecorationTe
 
 /** The decoration that draws [this], or null when its stored place can't be read. */
 internal fun ReaderHighlight.toEpubDecoration(): Decoration? {
+    // A note with no passage has no words on the page to mark.
+    if (isNoteOnly) return null
     val locator = try {
         Locator.fromJSON(JSONObject(place.locatorJson))
     } catch (_: JSONException) {

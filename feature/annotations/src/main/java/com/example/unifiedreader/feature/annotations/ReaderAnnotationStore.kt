@@ -37,7 +37,48 @@ interface ReaderAnnotationStore : ReaderBookmarkStore, SavedWordStudyStore, High
         text: String,
         look: HighlightLook,
         note: String? = null,
+        kind: String? = null,
+        tags: List<String> = emptyList(),
     ): ReaderHighlight
+
+    /**
+     * A note with no passage: his own words at [place] ([note]), of [kind] with [tags]. A row with no text, which the
+     * reader doesn't mark on the page; it syncs like a highlight.
+     */
+    suspend fun addNote(
+        book: AnnotatedBook,
+        place: AnnotationPlace,
+        note: String,
+        kind: String? = null,
+        tags: List<String> = emptyList(),
+    ): ReaderHighlight = addHighlight(book, place, "", HighlightLook(), note, kind ?: NoteKinds.IDEA, tags)
+
+    /**
+     * Changes a card's kind, tags or note (null leaves that part as it is; a blank note removes it). A change like any
+     * other: it waits for its server.
+     */
+    suspend fun updateNoteMeta(
+        id: String,
+        kind: String? = null,
+        tags: List<String>? = null,
+        note: String? = null,
+    ): ReaderHighlight? = null
+
+    /** Review: [reviewAtEpochMillis] when it shows again (null: due now); [reviewOut] that he let it go. */
+    suspend fun setReview(id: String, reviewAtEpochMillis: Long?, reviewOut: Boolean): ReaderHighlight? = null
+
+    /**
+     * Katana Desk's kind, tags and Review place for a card this phone has too, taken when the Desk's are newer; not a
+     * change made here, so it isn't sent back, and a card with a change of its own waiting keeps that. True when the
+     * card changed.
+     */
+    suspend fun takeServerNoteMeta(
+        id: String,
+        kind: String,
+        tags: List<String>,
+        reviewAtEpochMillis: Long?,
+        reviewOut: Boolean,
+    ): Boolean = false
 
     /** Changes a highlight's style, colour or note; null leaves that part as it is, a blank note removes it. */
     suspend fun updateHighlight(
@@ -129,6 +170,8 @@ class RoomReaderAnnotationStore(
         text: String,
         look: HighlightLook,
         note: String?,
+        kind: String?,
+        tags: List<String>,
     ): ReaderHighlight = io {
         val at = now()
         val row = ReaderHighlightEntity(
@@ -150,9 +193,51 @@ class RoomReaderAnnotationStore(
             syncState = SYNC_DIRTY,
             remoteId = null,
             remoteCfi = null,
+            kind = kind?.trim()?.takeIf(String::isNotEmpty) ?: NoteKinds.defaultFor(note),
+            tags = tags.toStoredTags(),
         )
         dao.upsertHighlight(row)
         row.toModel()
+    }
+
+    override suspend fun updateNoteMeta(
+        id: String,
+        kind: String?,
+        tags: List<String>?,
+        note: String?,
+    ): ReaderHighlight? = io {
+        val stored = dao.getHighlight(id)?.takeUnless(ReaderHighlightEntity::deleted) ?: return@io null
+        val changed = stored.copy(
+            kind = kind?.trim()?.takeIf(String::isNotEmpty) ?: stored.kind,
+            tags = tags?.toStoredTags() ?: stored.tags,
+            note = if (note == null) stored.note else note.trim().takeIf(String::isNotEmpty),
+        )
+        if (changed == stored) return@io stored.toModel()
+        val saved = changed.copy(updatedAtEpochMillis = now(), syncState = SYNC_DIRTY)
+        dao.upsertHighlight(saved)
+        saved.toModel()
+    }
+
+    override suspend fun setReview(id: String, reviewAtEpochMillis: Long?, reviewOut: Boolean): ReaderHighlight? = io {
+        val stored = dao.getHighlight(id)?.takeUnless(ReaderHighlightEntity::deleted) ?: return@io null
+        val saved = stored.copy(
+            reviewAtEpochMillis = reviewAtEpochMillis,
+            reviewOut = reviewOut,
+            updatedAtEpochMillis = now(),
+            syncState = SYNC_DIRTY,
+        )
+        dao.upsertHighlight(saved)
+        saved.toModel()
+    }
+
+    override suspend fun takeServerNoteMeta(
+        id: String,
+        kind: String,
+        tags: List<String>,
+        reviewAtEpochMillis: Long?,
+        reviewOut: Boolean,
+    ): Boolean = io {
+        dao.takeServerNoteMeta(id, kind, tags.toStoredTags(), reviewAtEpochMillis, reviewOut) > 0
     }
 
     override suspend fun updateHighlight(
@@ -223,6 +308,12 @@ internal fun ReaderHighlightEntity.toModel(): ReaderHighlight = ReaderHighlight(
     note = note,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis,
+    kind = kind,
+    tags = tags.storedTagsToList(),
+    reviewAtEpochMillis = reviewAtEpochMillis,
+    reviewOut = reviewOut,
+    remoteId = remoteId,
+    waiting = syncState == HIGHLIGHT_WAITING,
 )
 
 internal fun SavedWordEntity.toModel(): SavedWord = SavedWord(

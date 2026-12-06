@@ -62,6 +62,11 @@ internal data class BackupHighlight(
     val syncState: String = "DIRTY",
     val remoteId: String? = null,
     val remoteCfi: String? = null,
+    // Notes (database 42); a backup made before keeps the kind its note gives it.
+    val kind: String? = null,
+    val tags: String = "",
+    val reviewAt: Long? = null,
+    val reviewOut: Boolean = false,
 )
 
 @Serializable
@@ -122,6 +127,10 @@ internal fun ReaderHighlightEntity.toBackup() = BackupHighlight(
     syncState = syncState,
     remoteId = remoteId,
     remoteCfi = remoteCfi,
+    kind = kind,
+    tags = tags,
+    reviewAt = reviewAtEpochMillis,
+    reviewOut = reviewOut,
 )
 
 internal fun BackupHighlight.toEntity() = ReaderHighlightEntity(
@@ -143,6 +152,10 @@ internal fun BackupHighlight.toEntity() = ReaderHighlightEntity(
     syncState = syncState,
     remoteId = remoteId,
     remoteCfi = remoteCfi,
+    kind = kind ?: NoteKinds.defaultFor(note),
+    tags = tags,
+    reviewAtEpochMillis = reviewAt,
+    reviewOut = reviewOut,
 )
 
 internal fun SavedWordEntity.toBackup() = BackupWord(

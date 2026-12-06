@@ -18,7 +18,7 @@ data class GrimmoryMarksBook(val item: ReadableItem, val bookId: String)
  * web reader (reading the original) can't use.
  */
 fun FormatType.sharesBookmarksWithGrimmory(): Boolean = when (this) {
-    FormatType.EPUB, FormatType.PDF, FormatType.CBZ, FormatType.CBR -> true
+    FormatType.EPUB, FormatType.PDF, FormatType.CBZ, FormatType.CBR, FormatType.CB7, FormatType.CBT -> true
     else -> false
 }
 

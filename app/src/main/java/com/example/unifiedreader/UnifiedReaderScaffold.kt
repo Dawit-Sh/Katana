@@ -24,13 +24,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unifiedreader.feature.home.KatanaOlderJournalTheme
+import com.example.unifiedreader.feature.home.KatanaTab
+import com.example.unifiedreader.feature.home.NotesOpenAt
+import com.example.unifiedreader.feature.home.NotesView
 import com.example.unifiedreader.core.model.DeviceClock
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryFilterPanel
@@ -173,6 +179,10 @@ fun UnifiedReaderScaffold(
     // Whether anything has scrolled under the settings and journal bars (they then need their glass).
     var settingsScrolled by remember { mutableStateOf(false) }
     var journalScrolled by remember { mutableStateOf(false) }
+    // The Journal tab shows the new journal; its "Every sitting" opens the older one (sittings, entries, lists).
+    var classicJournal by rememberSaveable { mutableStateOf(false) }
+    // Where Notes opens next (a kind from the Journal's "What you kept"); a new key each time.
+    var notesOpenAt by remember { mutableStateOf<NotesOpenAt?>(null) }
     val listsState = listsViewModel?.routeState ?: rememberListsRouteState()
     var filtersToSave by remember { mutableStateOf<LibraryFilterState?>(null) }
     // The library opened on a list's behalf (a new smart list, a smart list's filters, books to add).
@@ -423,6 +433,39 @@ fun UnifiedReaderScaffold(
         knownConnectedServers?.let(viewModel::recordConnectedSources)
     }
     val warmJournalSnapshot = rememberWarmJournalSnapshot(viewModel, uiState)
+    // Home, Notes and the Journal tab share these.
+    val journalSessions = (warmJournalSnapshot?.value ?: uiState.journalSnapshot).sessions
+    // The top-level screen the one showing was opened over: Settings opened from Home's devices sheet steps back to Home.
+    var openedOver by rememberSaveable { mutableStateOf<TopLevelDestination?>(null) }
+    var shownTopLevel by rememberSaveable { mutableStateOf(uiState.topLevel) }
+    LaunchedEffect(uiState.topLevel) {
+        if (shownTopLevel != uiState.topLevel) {
+            openedOver = shownTopLevel
+            shownTopLevel = uiState.topLevel
+        }
+    }
+    val openTopLevelFromHome: (TopLevelDestination) -> Unit = { destination ->
+        if (destination == TopLevelDestination.Settings) settingsPage = null
+        if (destination == TopLevelDestination.Journal) classicJournal = false
+        viewModel.onTopLevelSelected(destination)
+    }
+    val openBookPageFromHome: (ReadableItem) -> Unit = { item ->
+        pendingBookPageItemId = item.id
+        viewModel.openLibrarySource(item.sourceType)
+    }
+    // The board's tab bar under Library and Words (Home, Notes and the Journal draw their own); none beside the rail.
+    val katanaTabs: ((KatanaTab) -> Unit)? = if (sourceNavigationUsesRail()) null else { tab ->
+        when (tab) {
+            KatanaTab.Home -> openTopLevelFromHome(TopLevelDestination.Home)
+            KatanaTab.Library -> viewModel.onTopLevelSelected(TopLevelDestination.Library)
+            KatanaTab.Notes -> openTopLevelFromHome(TopLevelDestination.Notes)
+            KatanaTab.Words -> {
+                myWords?.state?.home()
+                openTopLevelFromHome(TopLevelDestination.MyWords)
+            }
+            KatanaTab.Journal -> openTopLevelFromHome(TopLevelDestination.Journal)
+        }
+    }
     val (readingGoal, onReadingGoalChange) = rememberReadingGoal()
     val readingCardModel = rememberReadingCardModel(uiState.journalSnapshot, readingGoal)
     val readingCardBook = rememberReadingCardBook(uiState)
@@ -467,6 +510,8 @@ fun UnifiedReaderScaffold(
             TopLevelDestination.MyWords -> SourceNavigationDestination.MyWords
             TopLevelDestination.Journal -> SourceNavigationDestination.Journal
             TopLevelDestination.Settings -> SourceNavigationDestination.Settings
+            // Notes has no row in the menu; its cards are the highlights Bookmarks also lists.
+            TopLevelDestination.Notes -> SourceNavigationDestination.Bookmarks
         },
         onDestinationSelected = { destination ->
             drawerScope.launch {
@@ -487,7 +532,10 @@ fun UnifiedReaderScaffold(
                     myWords?.state?.home()
                     viewModel.onTopLevelSelected(TopLevelDestination.MyWords)
                 }
-                SourceNavigationDestination.Journal -> viewModel.onTopLevelSelected(TopLevelDestination.Journal)
+                SourceNavigationDestination.Journal -> {
+                    classicJournal = false
+                    viewModel.onTopLevelSelected(TopLevelDestination.Journal)
+                }
                 SourceNavigationDestination.Settings -> {
                     // Picking Settings in the drawer always lands on the hub, even if a page was open.
                     settingsPage = null
@@ -521,12 +569,13 @@ fun UnifiedReaderScaffold(
                         .fillMaxSize()
                         .appGlassSource(),
                 ) {
-                    // Back from Lists, Bookmarks, Journal or Settings returns to the library (with the
-                    // predictive gesture) once the screen has nothing of its own left to close. An open
-                    // menu closes first: its own back is registered before this one, so this one steps aside.
+                    // Back from a screen returns to Home or the library (with the predictive gesture) once the
+                    // screen has nothing of its own left to close. An open menu closes first: its own back is
+                    // registered before this one, so this one steps aside.
                     AppScreenHost(
                         screen = uiState.topLevel,
-                        back = topLevelBackTarget(uiState.topLevel)?.takeIf { drawerState.isClosed }?.let { target ->
+                        back = topLevelBackTarget(uiState.topLevel, openedOver, tabs = katanaTabs != null)
+                            ?.takeIf { drawerState.isClosed }?.let { target ->
                             AppScreenBack(target) { viewModel.onTopLevelSelected(target) }
                         },
                         modifier = Modifier.fillMaxSize(),
@@ -535,122 +584,129 @@ fun UnifiedReaderScaffold(
                             TopLevelDestination.Home -> HomeRoute(
                                 uiState = uiState,
                                 viewModel = viewModel,
-                                sessions = (warmJournalSnapshot?.value ?: uiState.journalSnapshot).sessions,
+                                sessions = journalSessions,
                                 readingGoal = readingGoal,
                                 onReadingGoalChange = onReadingGoalChange,
                                 myWords = myWords,
-                                onOpenTopLevel = { destination ->
-                                    if (destination == TopLevelDestination.Settings) settingsPage = null
-                                    viewModel.onTopLevelSelected(destination)
-                                },
-                                onOpenBookPage = { item ->
-                                    pendingBookPageItemId = item.id
-                                    viewModel.openLibrarySource(item.sourceType)
-                                },
+                                onOpenTopLevel = openTopLevelFromHome,
+                                onOpenBookPage = openBookPageFromHome,
                                 onOpenMenu = openDrawer,
                                 showBottomBar = !sourceNavigationUsesRail(),
                                 modifier = Modifier.fillMaxSize(),
                             )
 
-                            TopLevelDestination.Library -> CompositionLocalProvider(
-                                LocalLibraryPullToRefresh provides libraryPullToRefresh,
-                            ) {
-                                LibraryRoute(
-                                    uiState = uiState,
-                                    viewMode = libraryViewMode,
-                                    pagedGridFlow = if (LibraryPagingFeature.isPageable(uiState)) {
-                                        remember(
-                                            uiState.selectedSource,
-                                            uiState.selectedLibrarySortMode,
-                                            uiState.selectedLibraryFilters,
-                                        ) {
-                                            viewModel.libraryGridPagingData(
-                                                source = uiState.selectedSource,
-                                                sortMode = uiState.selectedLibrarySortMode,
-                                                filters = uiState.selectedLibraryFilters,
+                            TopLevelDestination.Notes -> NotesRoute(
+                                parts = rememberHomeParts(
+                                    uiState, viewModel, journalSessions, readingGoal, onReadingGoalChange, myWords,
+                                    openTopLevelFromHome, openBookPageFromHome, openDrawer,
+                                ),
+                                viewModel = viewModel,
+                                openAt = notesOpenAt,
+                                showBottomBar = !sourceNavigationUsesRail(),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+
+                            TopLevelDestination.Library -> KatanaTabbedScreen(KatanaTab.Library, katanaTabs, Modifier.fillMaxSize()) {
+                                CompositionLocalProvider(
+                                    LocalLibraryPullToRefresh provides libraryPullToRefresh,
+                                ) {
+                                    LibraryRoute(
+                                        uiState = uiState,
+                                        viewMode = libraryViewMode,
+                                        pagedGridFlow = if (LibraryPagingFeature.isPageable(uiState)) {
+                                            remember(
+                                                uiState.selectedSource,
+                                                uiState.selectedLibrarySortMode,
+                                                uiState.selectedLibraryFilters,
+                                            ) {
+                                                viewModel.libraryGridPagingData(
+                                                    source = uiState.selectedSource,
+                                                    sortMode = uiState.selectedLibrarySortMode,
+                                                    filters = uiState.selectedLibraryFilters,
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        pagedWindowBadgeResolver = viewModel::resolvePagedWindowBadges,
+                                        pagedAlphabetSectionsProvider = viewModel::pagedAlphabetSections,
+                                        browseContextKey = uiState.libraryBrowseContextKey,
+                                        initialScrollPosition = viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey),
+                                        scrollToTopRequest = uiState.libraryScrollToTopRequest,
+                                        coverImageUrlProvider = viewModel::coverImageUrlFor,
+                                        coverPrefetchKeyProvider = viewModel::coverPrefetchKeyFor,
+                                        onPrepareCoverSource = viewModel::prepareCoverSource,
+                                        onCoverVisible = viewModel::ensureCoverCached,
+                                        onCoverViewportScrollingChanged = viewModel::onLibraryViewportScrollingChanged,
+                                        onScrollPositionChanged = { position ->
+                                            viewModel.onLibraryScrollPositionChanged(
+                                                contextKey = uiState.libraryBrowseContextKey,
+                                                position = position,
                                             )
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                    pagedWindowBadgeResolver = viewModel::resolvePagedWindowBadges,
-                                    pagedAlphabetSectionsProvider = viewModel::pagedAlphabetSections,
-                                    browseContextKey = uiState.libraryBrowseContextKey,
-                                    initialScrollPosition = viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey),
-                                    scrollToTopRequest = uiState.libraryScrollToTopRequest,
-                                    coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                    coverPrefetchKeyProvider = viewModel::coverPrefetchKeyFor,
-                                    onPrepareCoverSource = viewModel::prepareCoverSource,
-                                    onCoverVisible = viewModel::ensureCoverCached,
-                                    onCoverViewportScrollingChanged = viewModel::onLibraryViewportScrollingChanged,
-                                    onScrollPositionChanged = { position ->
-                                        viewModel.onLibraryScrollPositionChanged(
-                                            contextKey = uiState.libraryBrowseContextKey,
-                                            position = position,
-                                        )
-                                    },
-                                    isDownloadSelectionMode = isLibraryDownloadSelectionMode,
-                                    selectedDownloadItemIds = selectedDownloadItemIds,
-                                    onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
-                                    onSelectedDownloadItemIdsChanged = { selectedIds ->
-                                        selectedDownloadItemIds = selectedIds
-                                    },
-                                    onSelectableDownloadItemsChanged = { selectableItems ->
-                                        hasScreenSelectableDownloadItems = true
-                                        selectableDownloadItems = selectableItems
-                                    },
-                                    onItemSelected = viewModel::onItemSelected,
-                                    seriesReadingDirectionFor = viewModel::seriesReadingDirectionFor,
-                                    onSeriesDirectionSelected = viewModel::onSeriesDirectionSelected,
-                                    seriesReaderModeFor = viewModel::seriesReaderModeFor,
-                                    onSeriesReaderModeSelected = viewModel::onSeriesReaderModeSelected,
-                                    onDeleteImportedItem = viewModel::onDeleteImportedItem,
-                                    onDownloadRemoteItem = viewModel::onDownloadRemoteItem,
-                                    onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
-                                    onSetReadStatus = viewModel::onSetReadStatus,
-                                    onFilterStateChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
-                                    onClearFilters = viewModel::clearLibraryFilters,
-                                    onScrolledChanged = { contextKey, scrolled ->
-                                        if (scrolled == null) libraryScrolled.remove(contextKey) else libraryScrolled[contextKey] = scrolled
-                                    },
-                                    onImportLocalFile = onImportLocalFileClick,
-                                    onConnectSource = { server -> onStartSource(SourceStartRequest(SourceStartMode.AddSource, server)) },
-                                    onRetrySourceConnection = viewModel::retrySelectedSourceConnection,
-                                    onSortModeChanged = viewModel::onLibrarySortModeChanged,
-                                    onViewModeChanged = onLibraryViewModeChanged,
-                                    onGridCellSizeDpChanged = viewModel::onLibraryGridCellSizeChanged,
-                                    onFadeReadItemsChanged = viewModel::onLibraryFadeReadItemsChanged,
-                                    onCoverAsPrintedChanged = viewModel::onLibraryCoverAsPrintedChanged,
-                                    showSortControl = !uiState.isSeriesBrowseActive,
-                                    activeShelfBrowserKind = activeLibraryShelfBrowserKind,
-                                    onActiveShelfBrowserKindChanged = { activeLibraryShelfBrowserKind = it },
-                                    shelfSearchQuery = activeLibraryShelfSearchQuery,
-                                    onShelfSearchQueryChanged = { query -> activeLibraryShelfSearchQuery = query },
-                                    shelfBrowserViewState = libraryShelfBrowserViewState,
-                                    onAddToList = listsViewModel?.let {
-                                        { item ->
-                                            addToListFromBookPage = true
-                                            addToListItems = listOf(item)
-                                        }
-                                    },
-                                    listsContaining = listsViewModel?.let { rememberBookListMemberships(it, uiState) } ?: { emptyList() },
-                                    onOpenList = openListOnLists,
-                                    readingOrderCard = listsViewModel?.let {
-                                        rememberHomeReadingOrderCard(it, viewModel, uiState, onOpenList = openListOnLists)
-                                    },
-                                    onSaveFiltersAsList = listsViewModel?.let { { filters -> filtersToSave = filters } },
-                                    filterListMode = listsViewModel?.let {
-                                        listFilterMode(listMode, uiState, listsState, viewModel, it, onSaveAsList = { filters -> filtersToSave = filters }, onFailure = onListFailure)
-                                    },
-                                    filterPanelRequest = listFilterRequest,
-                                    selectAnyItem = listMode is ListLibraryMode.AddBooks,
-                                    onLibrarySearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
-                                    bookPageRequest = pendingBookPageItemId,
-                                    onBookPageRequestHandled = { pendingBookPageItemId = null },
-                                    contentTopInset = AppTopBarDefaults.contentInset +
-                                        if (deskBarShown) deskBarHeight + AppLayout.headingGap else 0.dp,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
+                                        },
+                                        isDownloadSelectionMode = isLibraryDownloadSelectionMode,
+                                        selectedDownloadItemIds = selectedDownloadItemIds,
+                                        onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
+                                        onSelectedDownloadItemIdsChanged = { selectedIds ->
+                                            selectedDownloadItemIds = selectedIds
+                                        },
+                                        onSelectableDownloadItemsChanged = { selectableItems ->
+                                            hasScreenSelectableDownloadItems = true
+                                            selectableDownloadItems = selectableItems
+                                        },
+                                        onItemSelected = viewModel::onItemSelected,
+                                        seriesReadingDirectionFor = viewModel::seriesReadingDirectionFor,
+                                        onSeriesDirectionSelected = viewModel::onSeriesDirectionSelected,
+                                        seriesReaderModeFor = viewModel::seriesReaderModeFor,
+                                        onSeriesReaderModeSelected = viewModel::onSeriesReaderModeSelected,
+                                        onDeleteImportedItem = viewModel::onDeleteImportedItem,
+                                        onDownloadRemoteItem = viewModel::onDownloadRemoteItem,
+                                        onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
+                                        onSetReadStatus = viewModel::onSetReadStatus,
+                                        onFilterStateChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
+                                        onClearFilters = viewModel::clearLibraryFilters,
+                                        onScrolledChanged = { contextKey, scrolled ->
+                                            if (scrolled == null) libraryScrolled.remove(contextKey) else libraryScrolled[contextKey] = scrolled
+                                        },
+                                        onImportLocalFile = onImportLocalFileClick,
+                                        onConnectSource = { server -> onStartSource(SourceStartRequest(SourceStartMode.AddSource, server)) },
+                                        onRetrySourceConnection = viewModel::retrySelectedSourceConnection,
+                                        onSortModeChanged = viewModel::onLibrarySortModeChanged,
+                                        onViewModeChanged = onLibraryViewModeChanged,
+                                        onGridCellSizeDpChanged = viewModel::onLibraryGridCellSizeChanged,
+                                        onFadeReadItemsChanged = viewModel::onLibraryFadeReadItemsChanged,
+                                        onCoverAsPrintedChanged = viewModel::onLibraryCoverAsPrintedChanged,
+                                        showSortControl = !uiState.isSeriesBrowseActive,
+                                        activeShelfBrowserKind = activeLibraryShelfBrowserKind,
+                                        onActiveShelfBrowserKindChanged = { activeLibraryShelfBrowserKind = it },
+                                        shelfSearchQuery = activeLibraryShelfSearchQuery,
+                                        onShelfSearchQueryChanged = { query -> activeLibraryShelfSearchQuery = query },
+                                        shelfBrowserViewState = libraryShelfBrowserViewState,
+                                        onAddToList = listsViewModel?.let {
+                                            { item ->
+                                                addToListFromBookPage = true
+                                                addToListItems = listOf(item)
+                                            }
+                                        },
+                                        listsContaining = listsViewModel?.let { rememberBookListMemberships(it, uiState) } ?: { emptyList() },
+                                        onOpenList = openListOnLists,
+                                        readingOrderCard = listsViewModel?.let {
+                                            rememberHomeReadingOrderCard(it, viewModel, uiState, onOpenList = openListOnLists)
+                                        },
+                                        onSaveFiltersAsList = listsViewModel?.let { { filters -> filtersToSave = filters } },
+                                        filterListMode = listsViewModel?.let {
+                                            listFilterMode(listMode, uiState, listsState, viewModel, it, onSaveAsList = { filters -> filtersToSave = filters }, onFailure = onListFailure)
+                                        },
+                                        filterPanelRequest = listFilterRequest,
+                                        selectAnyItem = listMode is ListLibraryMode.AddBooks,
+                                        onLibrarySearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
+                                        bookPageRequest = pendingBookPageItemId,
+                                        onBookPageRequestHandled = { pendingBookPageItemId = null },
+                                        contentTopInset = AppTopBarDefaults.contentInset +
+                                            if (deskBarShown) deskBarHeight + AppLayout.headingGap else 0.dp,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                             }
 
                             TopLevelDestination.Lists -> if (listsViewModel != null) AppBackground(modifier = Modifier.fillMaxSize()) {
@@ -690,47 +746,77 @@ fun UnifiedReaderScaffold(
                             }
 
                             TopLevelDestination.MyWords -> if (myWords != null) AppBackground(modifier = Modifier.fillMaxSize()) {
-                                MyWordsRoute(
-                                    myWords = myWords,
-                                    uiState = uiState,
-                                    onOpenBook = viewModel::onItemSelected,
-                                    contentTopInset = AppTopBarDefaults.contentInset,
-                                    modifier = Modifier.fillMaxSize(),
-                                    coverImageUrlFor = viewModel::coverImageUrlFor,
-                                    onCoverVisible = viewModel::ensureCoverCached,
-                                )
+                                KatanaTabbedScreen(KatanaTab.Words, katanaTabs, Modifier.fillMaxSize()) {
+                                    MyWordsRoute(
+                                        myWords = myWords,
+                                        uiState = uiState,
+                                        onOpenBook = viewModel::onItemSelected,
+                                        contentTopInset = AppTopBarDefaults.contentInset,
+                                        modifier = Modifier.fillMaxSize(),
+                                        coverImageUrlFor = viewModel::coverImageUrlFor,
+                                        onCoverVisible = viewModel::ensureCoverCached,
+                                    )
+                                }
                             }
 
-                            TopLevelDestination.Journal -> AppBackground(modifier = Modifier.fillMaxSize()) {
-                                // The heavy full journal snapshot (stats/timelines/catalog join) is
-                                // built in the background once the library has loaded (see
-                                // rememberWarmJournalSnapshot); until the first one, the lightweight
-                                // write-state stands in (the journal shows its books as loading).
-                                JournalScreen(
-                                    snapshot = warmJournalSnapshot?.value ?: uiState.journalSnapshot,
-                                    coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                    onCoverVisible = viewModel::ensureCoverCached,
-                                    onDeleteItemJournal = viewModel::deleteItemJournal,
-                                    onSaveJournalEntry = viewModel::saveJournalEntry,
-                                    onOpenInLibrary = { item ->
-                                        pendingBookPageItemId = item.id
-                                        viewModel.openLibrarySource(item.sourceType)
+                            TopLevelDestination.Journal -> if (!classicJournal) {
+                                KatanaJournalRoute(
+                                    parts = rememberHomeParts(
+                                        uiState, viewModel, journalSessions, readingGoal, onReadingGoalChange, myWords,
+                                        openTopLevelFromHome, openBookPageFromHome, openDrawer,
+                                    ),
+                                    sessions = journalSessions,
+                                    meanings = myWords?.meanings?.collectAsStateWithLifecycle()?.value.orEmpty(),
+                                    onOpenNotes = { kind ->
+                                        notesOpenAt = NotesOpenAt(
+                                            key = System.nanoTime(),
+                                            view = if (kind != null) NotesView.Kind else null,
+                                            kind = kind,
+                                            query = null,
+                                            bookKey = null,
+                                        )
+                                        viewModel.onTopLevelSelected(TopLevelDestination.Notes)
                                     },
-                                    contentTopInset = AppTopBarDefaults.contentInset,
-                                    onScrolledChanged = { scrolled -> journalScrolled = scrolled },
+                                    onOlderJournal = { classicJournal = true },
+                                    showBottomBar = !sourceNavigationUsesRail(),
                                     modifier = Modifier.fillMaxSize(),
-                                    finishedLists = listsViewModel?.let { rememberJournalFinishedLists(it, uiState) }.orEmpty(),
-                                    listCover = rememberJournalListCover(viewModel),
-                                    marks = rememberJournalMarks(),
-                                    onOpenBookmarks = bookmarks?.let {
-                                        {
-                                            it.state.home()
-                                            viewModel.onTopLevelSelected(TopLevelDestination.Bookmarks)
-                                        }
-                                    },
-                                    readingGoalMinutes = readingGoal,
-                                    onReadingGoalChange = onReadingGoalChange,
                                 )
+                            } else KatanaTabbedScreen(KatanaTab.Journal, katanaTabs, Modifier.fillMaxSize()) {
+                                // Every sitting: in Katana's look, over the tab bar with the Journal tab on.
+                                KatanaOlderJournalLook {
+                                    AppBackground(modifier = Modifier.fillMaxSize()) {
+                                        BackHandler { classicJournal = false }
+                                        // The heavy full journal snapshot (stats/timelines/catalog join) is
+                                        // built in the background once the library has loaded (see
+                                        // rememberWarmJournalSnapshot); until the first one, the lightweight
+                                        // write-state stands in (the journal shows its books as loading).
+                                        JournalScreen(
+                                            snapshot = warmJournalSnapshot?.value ?: uiState.journalSnapshot,
+                                            coverImageUrlProvider = viewModel::coverImageUrlFor,
+                                            onCoverVisible = viewModel::ensureCoverCached,
+                                            onDeleteItemJournal = viewModel::deleteItemJournal,
+                                            onSaveJournalEntry = viewModel::saveJournalEntry,
+                                            onOpenInLibrary = { item ->
+                                                pendingBookPageItemId = item.id
+                                                viewModel.openLibrarySource(item.sourceType)
+                                            },
+                                            contentTopInset = AppTopBarDefaults.contentInset,
+                                            onScrolledChanged = { scrolled -> journalScrolled = scrolled },
+                                            modifier = Modifier.fillMaxSize(),
+                                            finishedLists = listsViewModel?.let { rememberJournalFinishedLists(it, uiState) }.orEmpty(),
+                                            listCover = rememberJournalListCover(viewModel),
+                                            marks = rememberJournalMarks(),
+                                            onOpenBookmarks = bookmarks?.let {
+                                                {
+                                                    it.state.home()
+                                                    viewModel.onTopLevelSelected(TopLevelDestination.Bookmarks)
+                                                }
+                                            },
+                                            readingGoalMinutes = readingGoal,
+                                            onReadingGoalChange = onReadingGoalChange,
+                                        )
+                                    }
+                                }
                             }
 
                             TopLevelDestination.Settings -> SettingsRoute(
@@ -842,6 +928,12 @@ fun UnifiedReaderScaffold(
                                                 }
                                             },
                                             onImportLocalFileClick = onImportLocalFileClick,
+                                            // The phone's bottom bar has no Lists tab: Lists open from Library's "•••".
+                                            onOpenListsClick = if (sourceNavigationUsesRail()) {
+                                                null
+                                            } else {
+                                                { viewModel.onTopLevelSelected(TopLevelDestination.Lists) }
+                                            },
                                             onLeaveSeries = viewModel::onBackPressed,
                                             showSelectionTip = librarySelectionTip.shouldShow,
                                             // Until the screen reports, the saved scroll position says.
@@ -870,10 +962,17 @@ fun UnifiedReaderScaffold(
                                     MyWordsTopBar(myWords, uiState, onOpenBook = viewModel::onItemSelected, onDrawerClick = openDrawer)
                                 }
 
-                                TopLevelDestination.Journal -> JournalTopBar(
-                                    onDrawerClick = openDrawer,
-                                    scrolled = journalScrolled,
-                                )
+                                TopLevelDestination.Journal -> if (classicJournal) {
+                                    KatanaOlderJournalLook {
+                                        JournalTopBar(
+                                            onDrawerClick = openDrawer,
+                                            scrolled = journalScrolled,
+                                            onBack = { classicJournal = false },
+                                        )
+                                    }
+                                }
+
+                                TopLevelDestination.Notes -> Unit
 
                                 TopLevelDestination.Settings -> SettingsTopBar(
                                     title = if (settingsUsesSidePane) null else settingsPage?.title,
@@ -1096,3 +1195,13 @@ private fun AppPendingRemoteSyncItemState.settingsLabel(): String = when (this) 
 
 private fun Long.toSettingsDateTimeLabel(): String =
     DateFormat.getDateInstance(DateFormat.SHORT).format(Date(this)) + ", " + DeviceClock.format(this)
+
+/** The older journal (Every sitting) and its top bar in Katana's look: Home's colour, dark or light as the app is. */
+@Composable
+private fun KatanaOlderJournalLook(home: AppHomeViewModel = hiltViewModel(), content: @Composable () -> Unit) {
+    val colour by home.preferences.colour.collectAsStateWithLifecycle()
+    val dark = MaterialTheme.colorScheme.background.luminance() < OLDER_JOURNAL_DARK
+    KatanaOlderJournalTheme(colour = colour, dark = dark, content = content)
+}
+
+private const val OLDER_JOURNAL_DARK = 0.5f

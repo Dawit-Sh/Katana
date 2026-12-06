@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import android.app.Activity
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -9,7 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unifiedreader.feature.home.FirstRunActions
+import com.example.unifiedreader.feature.home.FirstRunStatus
+import com.example.unifiedreader.feature.home.KatanaFirstRun
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.settings.RemoteSourceSettingsActions
@@ -50,8 +58,20 @@ internal fun rememberSourceStartRequest(uiState: AppUiState): MutableState<Sourc
         decided = true
         if (noSources && request.value == null) request.value = SourceStartRequest(SourceStartMode.FirstLaunch)
     }
+    // The sync test build only: `adb shell am start ... --ez katana.first_run true` opens the first run on a phone
+    // that is already set up, so it can be checked without clearing the app's data (and its pairing).
+    LaunchedEffect(context) {
+        val activity = context as? Activity ?: return@LaunchedEffect
+        if (!context.packageName.endsWith(SYNC_TEST_SUFFIX)) return@LaunchedEffect
+        if (!activity.intent.getBooleanExtra(FIRST_RUN_EXTRA, false)) return@LaunchedEffect
+        activity.intent.removeExtra(FIRST_RUN_EXTRA)
+        request.value = SourceStartRequest(SourceStartMode.FirstLaunch)
+    }
     return request
 }
+
+private const val FIRST_RUN_EXTRA = "katana.first_run"
+private const val SYNC_TEST_SUFFIX = ".sync"
 
 /**
  * Whether no source is set up: true with no server signed in and no book from this device, false as soon as one is,
@@ -78,6 +98,10 @@ internal fun SourceStartHost(
 ) {
     val finish = onFinished
     val localBooks = LocalLocalBookActions.current
+    if (request.mode == SourceStartMode.FirstLaunch) {
+        KatanaFirstRunHost(uiState = uiState, viewModel = viewModel, onImportLocalFileClick = onImportLocalFileClick, onFinished = finish)
+        return
+    }
     SourceStartFlow(
         mode = request.mode,
         initialServer = request.server,
@@ -125,6 +149,85 @@ internal fun SourceStartHost(
             if (request.mode == SourceStartMode.FirstLaunch) viewModel.openLibrarySource(SourceType.LOCAL)
         },
     )
+}
+
+/**
+ * The first launch: the board's first run (Where are your books? then a step for each pick, each with a How?). Its
+ * buttons open the app's own pairing sheet, Grimmory's sign-in page (the start flow's, over the first run) and the
+ * folder picker; each step shows what is done from the app's own state.
+ */
+@Composable
+private fun KatanaFirstRunHost(
+    uiState: AppUiState,
+    viewModel: AppViewModel,
+    onImportLocalFileClick: () -> Unit,
+    onFinished: () -> Unit,
+    notes: AppNotesViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val localBooks = LocalLocalBookActions.current
+    val paired by notes.paired.collectAsStateWithLifecycle()
+    var grimmoryPage by rememberSaveable { mutableStateOf(false) }
+    val counts = remember(uiState.items) { uiState.items.groupingBy { it.sourceType }.eachCount() }
+    val folderPicked = remember(uiState.items, context) { LocalBookPlaces(context.applicationContext).hasPlaces }
+    val status = FirstRunStatus(
+        deskName = paired?.name?.ifBlank { "Your PC" },
+        deskBooks = counts[SourceType.KATANA_DESK] ?: 0,
+        grimmoryConnected = uiState.serverSessions[SourceType.GRIMMORY] == true,
+        grimmoryBooks = counts[SourceType.GRIMMORY] ?: 0,
+        folderPicked = folderPicked,
+        phoneBooks = counts[SourceType.LOCAL] ?: 0,
+    )
+    val actions = run {
+        object : FirstRunActions {
+            override fun linkDesk() {
+                localBooks?.onKatanaDesk?.invoke()
+            }
+
+            override fun connectGrimmory() {
+                grimmoryPage = true
+            }
+
+            override fun chooseFolder() {
+                localBooks?.onAddFolder?.invoke()
+            }
+
+            override fun finish() {
+                onFinished()
+                val first = when {
+                    paired != null -> SourceType.KATANA_DESK
+                    uiState.serverSessions[SourceType.GRIMMORY] == true -> SourceType.GRIMMORY
+                    else -> null
+                }
+                if (first != null) viewModel.openLibrarySource(first) else viewModel.onTopLevelSelected(TopLevelDestination.Home)
+            }
+        }
+    }
+    KatanaFirstRun(
+        status = status,
+        actions = actions,
+        dark = MaterialTheme.colorScheme.background.luminance() < 0.5f,
+    )
+    if (grimmoryPage) {
+        SourceStartFlow(
+            mode = SourceStartMode.AddSource,
+            initialServer = SourceType.GRIMMORY,
+            servers = rememberSourceSettingsEntries(uiState = uiState, viewModel = viewModel)
+                .sortedBy { entry -> uiState.sourceOrder.indexOf(entry.sourceType) },
+            onImportFile = {
+                grimmoryPage = false
+                onImportLocalFileClick()
+            },
+            onServerConnected = { server ->
+                if (uiState.navigationConnectedServers.none { it != server }) {
+                    viewModel.reorderSources(listOf(server) + uiState.sourceOrder.filter { it != server })
+                }
+            },
+            // "Open the library" from its page: back to the first run, which shows it connected.
+            onOpenLibrary = { grimmoryPage = false },
+            onClose = { grimmoryPage = false },
+        )
+    }
 }
 
 /** Each server as Settings and the start flow see it: its connection, its actions, its last sync. */

@@ -260,7 +260,7 @@ private suspend fun placeBookmarks(
                             val place = AnnotationPlace(
                                 href = locator.href.toString(),
                                 locatorJson = locator.toJSON().toString(),
-                                chapterTitle = bookmark.chapterTitle ?: chapterTitleOf(locator),
+                                chapterTitle = bookmark.chapterTitle?.takeIf(::isEpubChapterName) ?: chapterTitleOf(locator),
                                 progression = locator.locations.totalProgression,
                             )
                             store.place(bookmark.id, BookmarkPlace(place, page?.first, page?.second, words))
@@ -275,8 +275,14 @@ private suspend fun placeBookmarks(
 }
 
 // A highlight made here gets its place the server's way (or stays on this device).
+// A note with no passage is placed like a bookmark: at the word where it was written.
 private suspend fun EpubHighlightPlaces.placeServerSide(highlight: HighlightToPlace, store: HighlightPlacementStore): PlacementOutcome {
-    val found = highlight.locatorJson.toLocatorOrNull()?.let { serverPlaceOf(it) } ?: EpubServerPlace.NotFound
+    val locator = highlight.locatorJson.toLocatorOrNull()
+    val found = when {
+        locator == null -> EpubServerPlace.NotFound
+        highlight.text.isBlank() -> bookmarkServerPlaceOf(locator, null)
+        else -> serverPlaceOf(locator)
+    }
     return when (found) {
         is EpubServerPlace.Found -> PlacementOutcome.Done.also { store.setServerPlace(highlight.id, found.cfi) }
         EpubServerPlace.NotFound -> PlacementOutcome.Done.also { store.keepOnDevice(highlight.id) }
@@ -290,7 +296,9 @@ private suspend fun EpubHighlightPlaces.placeHere(
     serverPlace: String,
     store: HighlightPlacementStore,
     chapterTitleOf: (Locator) -> String?,
-): PlacementOutcome = when (val found = localPlaceOf(serverPlace, highlight.text)) {
+): PlacementOutcome = when (
+    val found = if (highlight.text.isBlank()) bookmarkLocalPlaceOf(serverPlace).first else localPlaceOf(serverPlace, highlight.text)
+) {
     is EpubLocalPlace.Found -> {
         val locator = found.locator
         store.place(
@@ -298,7 +306,8 @@ private suspend fun EpubHighlightPlaces.placeHere(
             AnnotationPlace(
                 href = locator.href.toString(),
                 locatorJson = locator.toJSON().toString(),
-                chapterTitle = highlight.chapterTitle ?: chapterTitleOf(locator),
+                // The server's chapter when it names one, else this copy's (never a title page's "BY").
+                chapterTitle = highlight.chapterTitle?.takeIf(::isEpubChapterName) ?: chapterTitleOf(locator),
                 progression = locator.locations.totalProgression,
             ),
         )

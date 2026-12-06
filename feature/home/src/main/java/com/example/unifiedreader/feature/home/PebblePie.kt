@@ -41,6 +41,23 @@ object PebblePie {
         return slices + PebbleSlice("Other", bytes / total, bytes, count, detail)
     }
 
+    /**
+     * The kinds of book (Fiction, Non-fiction, Comics, Unsorted...) by how many books each has, most first, the fourth
+     * and on folded into Other: the pie's Books side.
+     */
+    fun kindSlices(kinds: List<HomeFormatShare>): List<PebbleSlice> {
+        val list = kinds.filter { it.count > 0L }.sortedByDescending(HomeFormatShare::count)
+        val total = list.sumOf(HomeFormatShare::count).toDouble()
+        if (total <= 0.0) return emptyList()
+        fun detail(name: String, count: Long) = "${formatCount(count)} ${name.lowercase()} ${if (count == 1L) "book" else "books"}"
+        val shown = if (list.size > MAX_PIECES) list.take(MAX_PIECES - 1) else list
+        val slices = shown.map { kind -> PebbleSlice(kind.name, kind.count / total, kind.bytes, kind.count, detail(kind.name, kind.count)) }
+        if (list.size <= MAX_PIECES) return slices
+        val rest = list.drop(MAX_PIECES - 1)
+        val count = rest.sumOf(HomeFormatShare::count)
+        return slices + PebbleSlice("Other", count / total, rest.sumOf(HomeFormatShare::bytes), count, "${formatCount(count)} others: " + rest.joinToString { "${it.name} ${formatCount(it.count)}" })
+    }
+
     /** The areas the pieces get: share^0.8, the smallest at least 11.5%, summing to 1. */
     fun easedAreas(shares: List<Double>): DoubleArray {
         val e0 = shares.map { it.coerceAtLeast(0.0).pow(EASE) }

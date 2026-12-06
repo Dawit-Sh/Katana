@@ -124,6 +124,35 @@ class GrimmoryAnnotationsApiTest {
         assertEquals("9", (written as GrimmoryAnnotationWrite.Saved).annotation.id)
     }
 
+    // Katana Desk answers a note with no passage with its card, whose times are epoch millis.
+    @Test
+    fun `katana desk's answer for a note with no passage, with times in millis, is saved`() = runBlocking {
+        val written = api {
+            json(
+                """{"id": 11, "uuid": "n1", "bookId": 53, "kind": "fact", "tags": [], "text": "", "note": "Mine",
+                   "chapter": "VIII", "page": null, "cfi": "epubcfi(/6/20!/4/106,/1:23,/1:27)", "color": "#FACC15",
+                   "createdAt": 1796506132045, "fraction": null, "updatedAt": 1796506132046, "reviewAt": null,
+                   "reviewOut": false}""",
+            )
+        }.create(
+            "token",
+            GrimmoryAnnotationCreate(
+                bookId = "53",
+                cfi = "epubcfi(/6/20!/4/106,/1:23,/1:27)",
+                text = "",
+                color = "#FACC15",
+                style = "highlight",
+                note = "Mine",
+                chapterTitle = "VIII",
+            ),
+        )
+
+        val saved = (written as GrimmoryAnnotationWrite.Saved).annotation
+        assertEquals("11", saved.id)
+        assertEquals(1_796_506_132_045L, saved.createdAtEpochMillis)
+        assertEquals(1_796_506_132_046L, saved.updatedAtEpochMillis)
+    }
+
     // Grimmory leaves a missing note as it was, so a removed note goes as an empty one.
     @Test
     fun `a change sends the look and the note, an empty note to remove it`() = runBlocking {

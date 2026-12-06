@@ -23,7 +23,20 @@ data class RemoteHighlight(
     val chapterTitle: String?,
     val createdAtEpochMillis: Long?,
     val updatedAtEpochMillis: Long?,
+    /** Its kind, tags and Review place, from a server that keeps them (Katana Desk); null from one that doesn't. */
+    val noteMeta: NoteMeta? = null,
 )
+
+/** A card's kind, tags and Review place, as Katana Desk keeps them. */
+data class NoteMeta(
+    val kind: String,
+    val tags: List<String>,
+    val reviewAtEpochMillis: Long?,
+    val reviewOut: Boolean,
+)
+
+val ReaderHighlightEntity.noteMeta: NoteMeta
+    get() = NoteMeta(kind, tags.storedTagsToList(), reviewAtEpochMillis, reviewOut)
 
 /** A change for the server, made from a highlight on this device as it was when the sync read it ([expectedUpdatedAt]). */
 sealed interface HighlightUpload {
@@ -39,6 +52,7 @@ sealed interface HighlightUpload {
         val color: HighlightColor,
         val style: HighlightStyle,
         val chapterTitle: String?,
+        val noteMeta: NoteMeta = NoteMeta(NoteKinds.PLAIN, emptyList(), null, false),
     ) : HighlightUpload
 
     data class Update(
@@ -48,6 +62,7 @@ sealed interface HighlightUpload {
         val note: String?,
         val color: HighlightColor,
         val style: HighlightStyle,
+        val noteMeta: NoteMeta = NoteMeta(NoteKinds.PLAIN, emptyList(), null, false),
     ) : HighlightUpload
 
     data class Delete(
@@ -90,6 +105,8 @@ const val HIGHLIGHT_CLOCK_MARGIN_MILLIS: Long = 2 * 60 * 1000L
  * - A highlight removed on one side is removed on the other, unless the other side changed it later
  *   (a change on this device not yet sent puts it back on the server).
  * - A new highlight on this device goes up once its place on the server is worked out (by the reader).
+ * - A note with no passage goes only to a server that [keepsNotesWithoutPassage] (Katana Desk), which leaves it out of
+ *   [remote]: not being there doesn't remove it; a change or removal here goes up by its id. Elsewhere it stays here.
  */
 fun planHighlightSync(
     book: AnnotatedBook,
@@ -97,7 +114,24 @@ fun planHighlightSync(
     remote: List<RemoteHighlight>,
     nowEpochMillis: Long,
     newId: () -> String,
+    keepsNotesWithoutPassage: Boolean = false,
 ): HighlightSyncPlan {
+    val (notesWithoutPassage, highlights) = local.partition(ReaderHighlightEntity::isWithoutPassage)
+    val plan = planListedHighlights(book, highlights, remote, nowEpochMillis, newId) ?: return HighlightSyncPlan(needsPlaces = true)
+    if (keepsNotesWithoutPassage) notesWithoutPassage.forEach(plan::unlisted)
+    return plan.build()
+}
+
+private fun ReaderHighlightEntity.isWithoutPassage(): Boolean = text.isBlank()
+
+// The plan for the highlights a server lists; null when the server's list needs places first.
+private fun planListedHighlights(
+    book: AnnotatedBook,
+    local: List<ReaderHighlightEntity>,
+    remote: List<RemoteHighlight>,
+    nowEpochMillis: Long,
+    newId: () -> String,
+): PlanBuilder? {
     val serverList = remote.map { server -> server.withTrustedTimes(nowEpochMillis) }
     val remoteIds = serverList.mapTo(mutableSetOf(), RemoteHighlight::remoteId)
     val byRemoteId = local.filter { row -> row.remoteId != null }.associateBy { row -> row.remoteId }
@@ -105,7 +139,7 @@ fun planHighlightSync(
     val unmatchedOnServer = local.filter { row -> row.remoteId == null || row.remoteId !in remoteIds }
     val placesKnown = serverList.all { highlight -> highlight.cfi != null }
     if (!placesKnown && serverList.any { it.remoteId !in byRemoteId } && unmatchedOnServer.any(::mayBeOnServerUnderAnotherId)) {
-        return HighlightSyncPlan(needsPlaces = true)
+        return null
     }
 
     val plan = PlanBuilder(nowEpochMillis)
@@ -124,7 +158,7 @@ fun planHighlightSync(
         }
     }
     local.filterNot { row -> row.id in matchedLocalIds }.forEach(plan::notOnServer)
-    return plan.build()
+    return plan
 }
 
 /**
@@ -198,6 +232,15 @@ private class PlanBuilder(private val nowEpochMillis: Long) {
         }
     }
 
+    // A note with no passage the server keeps without listing it: once there, only a change here goes up.
+    fun unlisted(row: ReaderHighlightEntity) {
+        val remoteId = row.remoteId ?: return notOnServer(row)
+        when {
+            row.deleted -> uploads += HighlightUpload.Delete(row.id, row.updatedAtEpochMillis, remoteId)
+            row.syncState == HIGHLIGHT_WAITING -> uploads += row.toUpdate(remoteId)
+        }
+    }
+
     // Nothing when [row] is [stored] as it is.
     private fun write(stored: ReaderHighlightEntity, row: ReaderHighlightEntity) {
         if (row != stored) writes += HighlightRowWrite(row, expectedUpdatedAt = stored.updatedAtEpochMillis)
@@ -205,10 +248,15 @@ private class PlanBuilder(private val nowEpochMillis: Long) {
 
     private fun ReaderHighlightEntity.takingServerCopy(server: RemoteHighlight): ReaderHighlightEntity {
         val changedHereAt = updatedAtEpochMillis.clampedToNowIfBeyondLimit(nowEpochMillis)
+        val meta = server.noteMeta
         return copy(
             note = server.note,
             color = server.color.name,
             style = server.style.name,
+            kind = meta?.kind ?: kind,
+            tags = meta?.tags?.toStoredTags() ?: tags,
+            reviewAtEpochMillis = if (meta != null) meta.reviewAtEpochMillis else reviewAtEpochMillis,
+            reviewOut = meta?.reviewOut ?: reviewOut,
             updatedAtEpochMillis = maxOf(changedHereAt, server.updatedAtEpochMillis ?: changedHereAt),
             syncState = HIGHLIGHT_IN_STEP,
         )
@@ -218,7 +266,8 @@ private class PlanBuilder(private val nowEpochMillis: Long) {
 private fun ReaderHighlightEntity.differsFrom(server: RemoteHighlight): Boolean =
     note.asNote() != server.note.asNote() ||
         HighlightColor.fromStored(color) != server.color ||
-        HighlightStyle.fromStored(style) != server.style
+        HighlightStyle.fromStored(style) != server.style ||
+        (server.noteMeta != null && noteMeta != server.noteMeta)
 
 private fun String?.asNote(): String? = this?.trim()?.takeIf(String::isNotEmpty)
 
@@ -229,6 +278,7 @@ private fun ReaderHighlightEntity.toUpdate(remoteId: String) = HighlightUpload.U
     note = note,
     color = HighlightColor.fromStored(color),
     style = HighlightStyle.fromStored(style),
+    noteMeta = noteMeta,
 )
 
 private fun ReaderHighlightEntity.toCreate(): HighlightUpload.Create? {
@@ -242,6 +292,7 @@ private fun ReaderHighlightEntity.toCreate(): HighlightUpload.Create? {
         color = HighlightColor.fromStored(color),
         style = HighlightStyle.fromStored(style),
         chapterTitle = chapterTitle,
+        noteMeta = noteMeta,
     )
 }
 
@@ -267,5 +318,9 @@ private fun RemoteHighlight.toNewRow(book: AnnotatedBook, id: String, nowEpochMi
         syncState = HIGHLIGHT_IN_STEP,
         remoteId = remoteId,
         remoteCfi = cfi,
+        kind = noteMeta?.kind ?: NoteKinds.defaultFor(note),
+        tags = noteMeta?.tags?.toStoredTags().orEmpty(),
+        reviewAtEpochMillis = noteMeta?.reviewAtEpochMillis,
+        reviewOut = noteMeta?.reviewOut ?: false,
     )
 }

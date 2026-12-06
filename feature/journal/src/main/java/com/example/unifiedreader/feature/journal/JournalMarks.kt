@@ -20,6 +20,8 @@ internal sealed interface JournalMarkLine {
         val color: HighlightColor,
         override val bookTitle: String,
         override val atEpochMillis: Long,
+        // His own words on it; the Journal shows these, never the passage (no spoilers outside Notes).
+        val note: String? = null,
     ) : JournalMarkLine
 
     data class Word(
@@ -67,7 +69,7 @@ internal fun journalMonthMarks(
     val words = marks.words.filter { word -> inMonth(word.createdAtEpochMillis) }
     if (highlights.isEmpty() && words.isEmpty()) return null
     val lines = highlights.map { highlight ->
-        JournalMarkLine.Highlight(highlight.text, highlight.color, highlight.book.title, highlight.createdAtEpochMillis)
+        JournalMarkLine.Highlight(highlight.text, highlight.color, highlight.book.title, highlight.createdAtEpochMillis, highlight.note)
     } + words.map { word -> JournalMarkLine.Word(word.word, word.book.title, word.createdAtEpochMillis) }
     val newestFirst = lines.sortedByDescending(JournalMarkLine::atEpochMillis)
     return JournalMonthMarks(

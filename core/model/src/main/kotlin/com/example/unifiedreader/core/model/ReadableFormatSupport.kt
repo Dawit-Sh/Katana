@@ -22,6 +22,8 @@ val BookReaderFormats: Set<FormatType> = EpubReaderFormats + PageImageBookFormat
 val ComicReaderFormats: Set<FormatType> = setOf(
     FormatType.CBZ,
     FormatType.CBR,
+    FormatType.CB7,
+    FormatType.CBT,
 )
 
 val AppReadableFormats: Set<FormatType> = BookReaderFormats + ComicReaderFormats
@@ -46,6 +48,8 @@ fun String?.toReadableFormatTypeOrNull(): FormatType? {
         "PDF" -> FormatType.PDF
         "CBZ", "ZIP" -> FormatType.CBZ
         "CBR", "RAR" -> FormatType.CBR
+        "CB7", "7Z" -> FormatType.CB7
+        "CBT", "TAR" -> FormatType.CBT
         "MOBI", "PRC" -> FormatType.MOBI
         "AZW" -> FormatType.AZW
         "AZW3" -> FormatType.AZW3
