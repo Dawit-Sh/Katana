@@ -4,6 +4,9 @@
 # and bakes them into index.html, so the Download button says the newest version from its first frame.
 # It also writes Katana Desk's newest release (github.com/Dawit-Sh/katana-desk) into site/desk/, the desktop
 # app's page at https://dawitsh.dev/Katana/desk/. A daily run picks up a new Katana Desk release within a day.
+# Pages keeps the first site deployed for a commit: a later run on the same commit reports success but the old
+# site stays (seen 2026-12-12: the release run after a push run on the same commit left latest.json at the old
+# version). So publish the release from a commit the site hasn't been deployed from, or push a new commit after.
 name: Website
 
 on:

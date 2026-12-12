@@ -153,7 +153,9 @@ notes (which APK is for what). The in-app updater only sees published releases (
   (`FallbackReleaseSource`). Then it downloads the `.apk` for the device, checks its SHA-256, the package name, the
   signing certificate and a higher `versionCode`, and installs through Android's `PackageInstaller`. So a release
   must keep the release key and raise `versionCode`, and the Website run must finish for the site to offer it
-  (`gh workflow run pages.yml --ref fire7` writes `latest.json` again by hand).
+  (`gh workflow run pages.yml --ref fire7` writes `latest.json` again by hand). Pages keeps the first site deployed
+  for a commit, so a second run on the same commit changes nothing: if a push to `fire7` already ran the Website
+  workflow on the release commit, `latest.json` stays old until a new commit touching `site/` or `pages.yml` lands.
 - Debug builds never check by themselves, and their button stops at "This copy can't update
   itself" (debug key). Testing the install step needs release-signed builds on both sides.
 
