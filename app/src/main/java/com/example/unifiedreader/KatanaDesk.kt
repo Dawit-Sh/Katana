@@ -640,8 +640,10 @@ class KatanaDeskSync @Inject constructor(
             }
         }
         // The desk's own books read here (streamed or downloaded from its library): their highlights and bookmarks
-        // both ways too. Their places go with the library's own sync.
-        val libraryLinks = markBooks.libraryLinks()
+        // both ways too. Their places go with the library's own sync. A book also here as a linked copy keeps its marks
+        // on the copy only, so the same marks never sit on two books here.
+        val copied = linked.mapTo(HashSet()) { links.getValue(it.id) }
+        val libraryLinks = markBooks.libraryLinks().filterValues { it !in copied }
         markBooks.items(libraryLinks).forEach { item ->
             runSuspendCatching { bookSync.syncMarks(api, desk.token, item, libraryLinks.getValue(item.id), tally) }.onFailure { failure ->
                 failure.rethrowIfServerAddressUnreachable()
@@ -649,8 +651,7 @@ class KatanaDeskSync @Inject constructor(
                 if (firstFailure == null) firstFailure = failure
             }
         }
-        // My words of the books both have, both ways (after the marks; a failure here doesn't hold up the rest). A
-        // book both in the desk's library and here as a linked copy keeps its words on the copy.
+        // My words of the books both have, both ways (after the marks; a failure here doesn't hold up the rest).
         runSuspendCatching { words.sync(desk, libraryLinks + links) }.onFailure { failure ->
             failure.rethrowIfServerAddressUnreachable()
             Log.w(LOG_TAG, "Katana Desk sync of saved words failed.", failure)

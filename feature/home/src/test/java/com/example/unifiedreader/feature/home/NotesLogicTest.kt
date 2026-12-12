@@ -87,6 +87,24 @@ class NotesLogicTest {
     }
 
     @Test
+    fun `the same desk note on two copies of a book here is still one card`() {
+        val streamed = AnnotatedBook("katana_desk:item:40", "The Prince", "Niccolò Machiavelli")
+        val books = links + ("katana_desk:item:40" to "40")
+
+        val cards = unionNotes(
+            local = listOf(
+                local("copy", "came from the desk", remoteId = "13"),
+                local("streamed", "came from the desk", remoteId = "13", book = streamed),
+            ),
+            desk = listOf(desk(13, "desk-13")),
+            deskBookOf = books::get,
+        ) { "item-prince" }
+
+        assertEquals(listOf("desk-13"), cards.map { it.key })
+        assertEquals("copy", cards.single().localId)
+    }
+
+    @Test
     fun `the newer change wins unless the phone's waits to reach the desk`() {
         fun one(phone: ReaderHighlight, theirs: DeskNote) = unionNotes(listOf(phone), listOf(theirs), links::get) { null }.single()
 

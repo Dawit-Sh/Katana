@@ -113,7 +113,8 @@ class KatanaDeskWordsTest {
     fun aBaseLeftBy13RemovesNothingOnTheDesk() {
         // 1.3 put the desk's word in a book it didn't have into the base without saving it; that book is here now.
         val repressed = word("repressed", book = "18")
-        val base = usableKatanaDeskWordBase(mapOf(repressed.key to repressed.look), booksLastTime = null)
+        val stored = mapOf(repressed.key to repressed.look)
+        val base = usableKatanaDeskWordBase(stored, lastTime = null, now = mapOf("katana_desk:item:18" to "18"))
 
         val plan = planKatanaDeskWords(here = emptyList(), desk = listOf(repressed), base = base, booksHere = setOf("18"))
 
@@ -126,8 +127,9 @@ class KatanaDeskWordsTest {
         val kept = word("frost")
         val newcomer = word("repressed", book = "18")
         val stored = mapOf(kept.key to kept.look, newcomer.key to newcomer.look)
+        val now = mapOf("doc-7" to "7", "katana_desk:item:18" to "18")
 
-        val base = usableKatanaDeskWordBase(stored, booksLastTime = setOf("7"))
+        val base = usableKatanaDeskWordBase(stored, lastTime = mapOf("doc-7" to "7"), now = now)
         val plan = planKatanaDeskWords(here = listOf(kept), desk = listOf(kept, newcomer), base = base, booksHere = setOf("7", "18"))
 
         assertEquals(setOf(kept.key), base.keys)
@@ -136,12 +138,39 @@ class KatanaDeskWordsTest {
     }
 
     @Test
-    fun aRemovalStillCarriesAcrossForABookBothHadLastTime() {
+    fun aBookThatLostACopyHereStartsWithNothingKnown() {
         val frost = word("frost")
-        val base = usableKatanaDeskWordBase(mapOf(frost.key to frost.look), booksLastTime = setOf("7"))
+        val lastTime = mapOf("doc-7" to "7", "katana_desk:item:7" to "7")
+
+        val base = usableKatanaDeskWordBase(mapOf(frost.key to frost.look), lastTime, now = mapOf("katana_desk:item:7" to "7"))
+
+        assertTrue(base.isEmpty())
+    }
+
+    @Test
+    fun aRemovalStillCarriesAcrossForABookWithTheSameCopies() {
+        val frost = word("frost")
+        val copies = mapOf("doc-7" to "7")
+        val base = usableKatanaDeskWordBase(mapOf(frost.key to frost.look), lastTime = copies, now = copies)
 
         val plan = planKatanaDeskWords(here = emptyList(), desk = listOf(frost), base = base, booksHere = setOf("7"))
 
         assertEquals(listOf("frost"), plan.removeThere.map { it.word })
+    }
+
+    @Test
+    fun aWordOnTheStreamedCopyOfABookWithALinkedCopyIsStillHere() {
+        // purport was saved while reading the book from the desk's library; the PC's copy came to Local later.
+        val books = katanaDeskWordBooks(listOf("katana_desk:item:18"), links = mapOf("doc-pp" to "18"))
+
+        assertEquals(mapOf("doc-pp" to "18", "katana_desk:item:18" to "18"), books.bookOf)
+        assertEquals(mapOf("18" to "doc-pp"), books.itemFor)
+    }
+
+    @Test
+    fun theDesksWordsInABookOfItsLibraryGoToTheStreamedCopy() {
+        val books = katanaDeskWordBooks(emptyList(), links = mapOf("katana_desk:item:9" to "9"))
+
+        assertEquals(mapOf("9" to "katana_desk:item:9"), books.itemFor)
     }
 }

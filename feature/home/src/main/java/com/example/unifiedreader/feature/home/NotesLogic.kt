@@ -76,7 +76,8 @@ fun unionNotes(
         val deskBook = deskBookOf(mine.book.itemId)
         val theirs = byUuid[mine.id]
             ?: mine.remoteId?.toLongOrNull()?.let(byId::get)?.takeIf { deskBook != null && it.bookId == deskBook }
-        theirs?.let { matched += it.uuid }
+        // One card per desk note: a second copy of it here (the same book on the phone twice) adds nothing.
+        if (theirs != null && !matched.add(theirs.uuid)) continue
         cards += mine.toCard(deskBook, theirs)
     }
     for (theirs in desk) {

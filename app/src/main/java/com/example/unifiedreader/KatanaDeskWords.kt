@@ -79,13 +79,39 @@ internal fun planKatanaDeskWords(
 }
 
 /**
- * The words both sides had after the last sync, kept only for the books both had then ([booksLastTime], the desk's ids).
- * A book that has just come in (a book of the desk's library read here for the first time) starts with nothing known,
- * so none of its words reads as removed on either side. A base with no books kept (left by 1.3, which put desk words
- * it never saved into it) counts as nothing known: a word may come back, none is removed.
+ * Which desk book each book here is, for the words: [bookOf] (item here to the desk's book id) and [itemFor] (desk book
+ * to the item here that takes the desk's words in it).
  */
-internal fun usableKatanaDeskWordBase(base: Map<String, String>, booksLastTime: Set<String>?): Map<String, String> =
-    if (booksLastTime == null) emptyMap() else base.filterKeys { key -> key.substringAfterLast('|') in booksLastTime }
+internal data class KatanaDeskWordBooks(val bookOf: Map<String, String>, val itemFor: Map<String, String>)
+
+/**
+ * The books of the words: the linked copies of [links] (item here to the desk's book), and every book of the desk's own
+ * library a word was saved in ([wordItemIds]), so a word counts wherever it was saved, even on the streamed copy of a
+ * book that also has a linked copy. The desk's words in a book go to its linked copy when it has one.
+ */
+internal fun katanaDeskWordBooks(wordItemIds: Collection<String>, links: Map<String, String>): KatanaDeskWordBooks {
+    val bookOf = (links.keys + wordItemIds).mapNotNull { id -> (links[id] ?: katanaDeskLibraryBookId(id))?.let { id to it } }.toMap()
+    val itemFor = bookOf.entries.groupBy({ it.value }, { it.key }).mapValues { (_, ids) ->
+        ids.firstOrNull { it in links && katanaDeskLibraryBookId(it) == null } ?: ids.firstOrNull { it in links } ?: ids.first()
+    }
+    return KatanaDeskWordBooks(bookOf, itemFor)
+}
+
+/**
+ * The words both sides had after the last sync, kept only for the books whose copies here are all still the same books
+ * ([lastTime], the item to book pairs of the last sync, against [now]). A book that has just come in, or lost a copy
+ * here, starts with nothing known, so none of its words reads as removed on either side. With nothing kept (a base left
+ * by 1.3, which put desk words it never saved into it) nothing is known: a word may come back, none is removed.
+ */
+internal fun usableKatanaDeskWordBase(
+    base: Map<String, String>,
+    lastTime: Map<String, String>?,
+    now: Map<String, String>,
+): Map<String, String> {
+    if (lastTime == null) return emptyMap()
+    val steady = lastTime.entries.groupBy({ it.value }, { it.key }).filterValues { items -> items.all { now[it] == lastTime[it] } }.keys
+    return base.filterKeys { key -> key.substringAfterLast('|') in steady }
+}
 
 private class KatanaDeskWordPlanner(private val base: Map<String, String>) {
     private val send = mutableListOf<KatanaDeskWord>()
@@ -220,18 +246,20 @@ class KatanaDeskWords @Inject constructor(
     internal suspend fun sync(desk: KatanaDeskPaired, links: Map<String, String>): Int = withContext(Dispatchers.IO) {
         val deskWords = client.words(desk) ?: return@withContext 0
         val dao = database.readerAnnotationDao()
-        val base = usableKatanaDeskWordBase(readBase(desk.deskId), readBooks(desk.deskId))
+        val saved = dao.observeAllWords().first()
+        val books = katanaDeskWordBooks(saved.map { it.itemId }, links)
+        val base = usableKatanaDeskWordBase(readBase(desk.deskId), readBooks(desk.deskId), books.bookOf)
         val now = System.currentTimeMillis()
-        val here = dao.observeAllWords().first().mapNotNull { saved -> links[saved.itemId]?.let { saved to it } }
-        val byKey = here.associate { (saved, book) -> saved.toDeskWord(book, base, now).let { it.key to (saved to it) } }
-        val items = links.entries.associate { (item, book) -> book to item }
+        val here = saved.mapNotNull { word -> books.bookOf[word.itemId]?.let { word to it } }
+        val byKey = here.associate { (word, book) -> word.toDeskWord(book, base, now).let { it.key to (word to it) } }
+        val items = books.itemFor
         val plan = planKatanaDeskWords(byKey.values.map { it.second }, deskWords, base, booksHere = items.keys)
         if (plan.send.isNotEmpty() || plan.removeThere.isNotEmpty()) client.send(desk, plan.send, plan.removeThere)
         plan.removeHere.forEach { word -> byKey[word.key]?.let { dao.deleteWord(it.first.id) } }
         plan.take.forEach { word ->
             items[word.deskBookId]?.let { itemId -> dao.upsertWord(word.toSavedWord(byKey[word.key]?.first, itemId)) }
         }
-        writeBase(desk.deskId, plan.base, books = items.keys)
+        writeBase(desk.deskId, plan.base, books = books.bookOf)
         plan.send.size + plan.take.size + plan.removeHere.size + plan.removeThere.size
     }
 
@@ -240,19 +268,22 @@ class KatanaDeskWords @Inject constructor(
             .mapNotNull { row -> row.split(SEPARATOR, limit = 2).takeIf { it.size == 2 } }
             .associate { (key, look) -> key to look }
 
-    // The books both had at the last sync (the desk's ids); null before the first sync that kept them.
-    private fun readBooks(deskId: String): Set<String>? = prefs.getStringSet(booksKey(deskId), null)
+    // The books here at the last sync (item here to the desk's book id); null before the first sync that kept them.
+    private fun readBooks(deskId: String): Map<String, String>? =
+        prefs.getStringSet(booksKey(deskId), null)
+            ?.mapNotNull { row -> row.split(SEPARATOR, limit = 2).takeIf { it.size == 2 } }
+            ?.associate { (item, book) -> item to book }
 
-    private fun writeBase(deskId: String, base: Map<String, String>, books: Set<String>) {
+    private fun writeBase(deskId: String, base: Map<String, String>, books: Map<String, String>) {
         prefs.edit {
             putStringSet(baseKey(deskId), base.map { (key, look) -> "$key$SEPARATOR$look" }.toSet())
-            putStringSet(booksKey(deskId), books.toSet())
+            putStringSet(booksKey(deskId), books.map { (item, book) -> "$item$SEPARATOR$book" }.toSet())
         }
     }
 
     private fun baseKey(deskId: String) = "base/$deskId"
 
-    private fun booksKey(deskId: String) = "books/$deskId"
+    private fun booksKey(deskId: String) = "homes/$deskId"
 
     private companion object {
         const val PREFS = "katana_desk_words"
