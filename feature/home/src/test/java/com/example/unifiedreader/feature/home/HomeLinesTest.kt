@@ -20,7 +20,7 @@ class HomeLinesTest {
 
     @Test
     fun `the badge takes the first name that has a letter, else none`() {
-        assertEquals("A", homeInitial("abrham", "NZXT"))
+        assertEquals("A", homeInitial("alex", "NZXT"))
         assertEquals("N", homeInitial(null, "NZXT"))
         assertEquals("N", homeInitial("", "nzxt"))
         assertEquals("X", homeInitial(" _x", null))
@@ -153,7 +153,7 @@ class HomeLinesTest {
         assertEquals("D:\\Books", shortFolders("D:\\Books"))
         assertEquals(
             "D:\\Books + C:\\…\\library",
-            shortFolders("D:\\Books + C:\\Users\\NZXT ELITE\\Documents\\Apps\\katana-test-r3\\library"),
+            shortFolders("D:\\Books + C:\\Users\\Someone\\Documents\\Reading\\more books\\library"),
         )
         assertEquals("/home/…/books", shortFolders("/home/someone/Documents/books"))
         assertEquals("", shortFolders(""))

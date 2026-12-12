@@ -117,7 +117,7 @@ fun progressLine(fraction: Double, page: Int?, pages: Int?): String {
     return if (page != null && pages != null && pages > 0) "$percent · p. $page of $pages" else percent
 }
 
-/** The avatar's letter: the first letter or digit of the first of [names] that has one ("abrham" → "A"); blank if none. */
+/** The avatar's letter: the first letter or digit of the first of [names] that has one ("alex" → "A"); blank if none. */
 fun homeInitial(vararg names: String?): String =
     names.asSequence().filterNotNull().mapNotNull { name -> name.firstOrNull(Char::isLetterOrDigit) }.firstOrNull()?.uppercase().orEmpty()
 
