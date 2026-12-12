@@ -22,6 +22,35 @@ abstract class ReaderMarkServerMoveDao {
         sendBookmarksAsNew(itemIds)
     }
 
+    /**
+     * A book's highlights, bookmarks and saved words move to another book id ([to]): a book of a Katana Desk's own
+     * library when another desk is paired (its number means another book there), and back when it's paired again.
+     * With [unsentOnly], only its highlights and bookmarks that never reached the server move (to its copy here).
+     */
+    @Transaction
+    open fun moveBook(from: String, to: String, unsentOnly: Boolean = false) {
+        moveHighlights(from, to, unsentOnly)
+        moveBookmarks(from, to, unsentOnly)
+        if (!unsentOnly) moveWords(from, to)
+    }
+
+    /** The books with highlights, bookmarks or saved words whose ids start with [prefix]. */
+    @Query(
+        "SELECT itemId FROM reader_highlights WHERE substr(itemId, 1, length(:prefix)) = :prefix " +
+            "UNION SELECT itemId FROM reader_bookmarks WHERE substr(itemId, 1, length(:prefix)) = :prefix " +
+            "UNION SELECT itemId FROM saved_words WHERE substr(itemId, 1, length(:prefix)) = :prefix",
+    )
+    abstract fun booksStartingWith(prefix: String): List<String>
+
+    @Query("UPDATE reader_highlights SET itemId = :to WHERE itemId = :from AND (:unsentOnly = 0 OR remoteId IS NULL)")
+    protected abstract fun moveHighlights(from: String, to: String, unsentOnly: Boolean)
+
+    @Query("UPDATE reader_bookmarks SET itemId = :to WHERE itemId = :from AND (:unsentOnly = 0 OR remoteId IS NULL)")
+    protected abstract fun moveBookmarks(from: String, to: String, unsentOnly: Boolean)
+
+    @Query("UPDATE saved_words SET itemId = :to WHERE itemId = :from")
+    protected abstract fun moveWords(from: String, to: String)
+
     @Query("DELETE FROM reader_highlights WHERE itemId IN (:itemIds) AND deleted = 1 AND remoteId IS NOT NULL")
     protected abstract fun dropHighlightRemovals(itemIds: List<String>)
 

@@ -188,6 +188,9 @@ internal fun KatanaDeskWord.toSavedWord(existing: SavedWordEntity?, itemId: Stri
             createdAtEpochMillis = createdAt.takeIf { it > 0 } ?: updatedAt,
         )
 
+/** What this phone's words sync is, for the desk ([katanaDeskWordsBody]). */
+internal const val KATANA_DESK_WORDS_PROTOCOL = 2
+
 /** The desk's answer to `GET /katana-sync/v1/words`. */
 internal fun parseKatanaDeskWords(body: String): List<KatanaDeskWord> {
     val rows = JSONObject(body).optJSONArray("words") ?: JSONArray()
@@ -208,7 +211,11 @@ internal fun parseKatanaDeskWords(body: String): List<KatanaDeskWord> {
     }
 }
 
-/** The body of `POST /katana-sync/v1/words`: words to save or change there, and words removed here. */
+/**
+ * The body of `POST /katana-sync/v1/words`: words to save or change there, and words removed here. `protocol` 2 tells
+ * the desk this phone only sends a removal for a word it really had (Katana 1.3 could send the desk's words in books it
+ * didn't have as removed); a desk from 0.5.0 on ignores removals from a phone without it.
+ */
 internal fun katanaDeskWordsBody(send: List<KatanaDeskWord>, removed: List<KatanaDeskWord>): String {
     fun JSONArray.add(w: KatanaDeskWord) = put(
         JSONObject()
@@ -223,7 +230,7 @@ internal fun katanaDeskWordsBody(send: List<KatanaDeskWord>, removed: List<Katan
     )
     val words = JSONArray().also { array -> send.forEach { array.add(it) } }
     val gone = JSONArray().also { array -> removed.forEach { array.add(it) } }
-    return JSONObject().put("words", words).put("removed", gone).toString()
+    return JSONObject().put("words", words).put("removed", gone).put("protocol", KATANA_DESK_WORDS_PROTOCOL).toString()
 }
 
 private fun JSONObject.textOrNull(name: String): String? = if (isNull(name)) null else optString(name).takeIf { it.isNotEmpty() }
@@ -243,17 +250,12 @@ class KatanaDeskWords @Inject constructor(
     private val client = KatanaDeskWordsClient(httpClient)
 
     /**
-     * Syncs the words of the books in [links] (local book id to the desk's); how many words changed here or there. The
-     * books of other desks' libraries ([leftBehind]) stay out.
+     * Syncs the words of the books in [links] (local book id to the desk's); how many words changed here or there.
      */
-    internal suspend fun sync(
-        desk: KatanaDeskPaired,
-        links: Map<String, String>,
-        leftBehind: Set<String> = emptySet(),
-    ): Int = withContext(Dispatchers.IO) {
+    internal suspend fun sync(desk: KatanaDeskPaired, links: Map<String, String>): Int = withContext(Dispatchers.IO) {
         val deskWords = client.words(desk) ?: return@withContext 0
         val dao = database.readerAnnotationDao()
-        val saved = dao.observeAllWords().first().filterNot { it.itemId in leftBehind }
+        val saved = dao.observeAllWords().first()
         val books = katanaDeskWordBooks(saved.map { it.itemId }, links)
         val base = usableKatanaDeskWordBase(readBase(desk.deskId), readBooks(desk.deskId), books.bookOf)
         val now = System.currentTimeMillis()

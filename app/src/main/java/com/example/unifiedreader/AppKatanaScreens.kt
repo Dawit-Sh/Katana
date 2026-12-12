@@ -234,7 +234,7 @@ internal fun NotesRoute(
         override fun openInBook(card: NoteCard) {
             val item = card.itemId?.let(parts.itemsById::get)
             if (item == null) {
-                failed("That book isn't on this device's list yet. It comes with the next sync.")
+                failed(katanaDeskBookNotHere(card.itemId, "That book isn't on this device's list yet. It comes with the next sync."))
                 return
             }
             notes.jumpTo(item, card.locatorJson)

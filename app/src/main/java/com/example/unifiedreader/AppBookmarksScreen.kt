@@ -231,7 +231,7 @@ private class AppBookmarksActions(
     private fun open(book: AnnotatedBook, before: () -> Unit) {
         val item = itemsById[book.itemId]
         if (item == null) {
-            toasts?.show(AppToastMessage(text = BookmarksCopy.BookNotHere, icon = AppToastIcon.Error))
+            toasts?.show(AppToastMessage(text = katanaDeskBookNotHere(book.itemId, BookmarksCopy.BookNotHere), icon = AppToastIcon.Error))
         } else {
             before()
             onOpenBook(item)

@@ -1,7 +1,6 @@
 package com.example.unifiedreader
 
-import android.content.SharedPreferences
-import androidx.core.content.edit
+import com.example.unifiedreader.core.database.dao.ReaderMarkServerMoveDao
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.remoteItemId
@@ -38,24 +37,41 @@ internal class KatanaDeskMarkBooks(
         if (links.isEmpty()) emptyList() else itemLookup.get().getItemsByIds(links.keys.toList()).filter { it.id in links }
 }
 
-/** The books left behind by every desk but [deskId], from what [KatanaDeskLeftBehind] keeps ([byDesk]). */
-internal fun katanaDeskLeftBehind(byDesk: Map<String, *>, deskId: String): Set<String> =
-    byDesk.entries.filter { (desk, _) -> desk != deskId }
-        .flatMapTo(HashSet()) { (_, books) -> (books as? Set<*>).orEmpty().filterIsInstance<String>() }
+/**
+ * The book id a book of [deskId]'s own library ([itemId]) takes here once another desk is paired: a desk numbers its
+ * books itself, so the same number means another book on another desk. Its marks and words keep it, sync with no
+ * desk, and go back to [itemId] if [deskId] is paired again.
+ */
+internal fun katanaDeskLeftBehindId(deskId: String, itemId: String): String = katanaDeskLeftBehindPrefix(deskId) + itemId
+
+/** The start of the ids of [deskId]'s books left behind ([katanaDeskLeftBehindId]). */
+internal fun katanaDeskLeftBehindPrefix(deskId: String): String = "$KATANA_DESK_LEFT_BEHIND$deskId:"
+
+/** The book's own id again, for a book of [deskId]'s library left behind; null for any other id. */
+internal fun katanaDeskBookBack(deskId: String, leftBehindId: String): String? =
+    leftBehindId.takeIf { it.startsWith(katanaDeskLeftBehindPrefix(deskId)) }?.removePrefix(katanaDeskLeftBehindPrefix(deskId))
+
+/** Whether [itemId] is a book of an earlier desk's library ([katanaDeskLeftBehindId]). */
+internal fun isKatanaDeskLeftBehind(itemId: String?): Boolean = itemId?.startsWith(KATANA_DESK_LEFT_BEHIND) == true
+
+/** What opening a book that isn't here says: [otherwise], or for a book of an earlier desk's library, where it is. */
+internal fun katanaDeskBookNotHere(itemId: String?, otherwise: String): String =
+    if (isKatanaDeskLeftBehind(itemId)) KATANA_DESK_OTHER_PC_BOOK else otherwise
 
 /**
- * The books of earlier desks' libraries that have marks or words here, by desk id. A desk numbers its books itself, so
- * once another desk is paired the same number means another book: these never sync with any desk but their own.
+ * Desk [to] is paired after desk [from]: the marks and words of [from]'s own books here ([leaving]) go under its id,
+ * where they sync with no desk ([katanaDeskLeftBehindId]); [to]'s own, left behind before, come back.
  */
-internal class KatanaDeskLeftBehind(private val prefs: SharedPreferences) {
-    fun otherThan(deskId: String): Set<String> = katanaDeskLeftBehind(prefs.all, deskId)
-
-    /** Another desk is paired: [deskId]'s books here ([itemIds]) stay its own, unless another desk's already. */
-    fun leave(deskId: String, itemIds: Collection<String>) {
-        val known = katanaDeskLeftBehind(prefs.all, deskId = "")
-        val adding = itemIds.filterNot { it in known }
-        if (adding.isNotEmpty()) prefs.edit { putStringSet(deskId, prefs.getStringSet(deskId, emptySet()).orEmpty() + adding) }
+internal fun ReaderMarkServerMoveDao.moveDeskLibraryBooks(leaving: Collection<String>, from: String, to: String) {
+    leaving.forEach { itemId -> moveBook(itemId, katanaDeskLeftBehindId(from, itemId)) }
+    booksStartingWith(katanaDeskLeftBehindPrefix(to)).forEach { leftBehind ->
+        katanaDeskBookBack(to, leftBehind)?.let { itemId -> moveBook(leftBehind, itemId) }
     }
 }
+
+internal const val KATANA_DESK_OTHER_PC_BOOK =
+    "That book is in the library of the Katana Desk you paired before, not this one. Pair that PC again to open it."
+
+private const val KATANA_DESK_LEFT_BEHIND = "katana_desk_left:"
 
 private val KATANA_DESK_ITEM_PREFIX = SourceType.KATANA_DESK.remoteItemId("")

@@ -231,7 +231,10 @@ internal fun rememberHomeParts(
     )
     val dark = MaterialTheme.colorScheme.background.luminance() < HALF
     val toasts = LocalAppToastState.current
-    val notHere: () -> Unit = { toasts?.show(AppToastMessage(text = "That book isn't on this device's list yet. It comes with the next sync.", icon = AppToastIcon.Error)) }
+    val notHere: (String?) -> Unit = { itemId ->
+        val text = katanaDeskBookNotHere(itemId, "That book isn't on this device's list yet. It comes with the next sync.")
+        toasts?.show(AppToastMessage(text = text, icon = AppToastIcon.Error))
+    }
     val actions = object : HomeActions {
         override fun openBook(book: HomeBookRef) {
             val item = resolve(book)
@@ -240,7 +243,7 @@ internal fun rememberHomeParts(
 
         override fun downloadBook(book: HomeBookRef) {
             val item = resolve(book)
-            if (item == null) notHere() else viewModel.onDownloadRemoteItem(item)
+            if (item == null) notHere(book.bookId) else viewModel.onDownloadRemoteItem(item)
         }
 
         override fun canDownload(book: HomeBookRef): Boolean {
@@ -253,7 +256,7 @@ internal fun rememberHomeParts(
             if (item != null) {
                 onOpenBookPage(item)
             } else {
-                notHere()
+                notHere(book.bookId)
                 openLibrary()
             }
         }
@@ -298,7 +301,7 @@ internal fun rememberHomeParts(
         override fun openWordInBook(word: HomeWord) {
             val item = itemsById[word.itemId]
             if (item == null) {
-                notHere()
+                notHere(word.itemId)
                 return
             }
             word.locatorJson?.takeIf(String::isNotEmpty)?.let { locator -> myWords?.openAt(item.id, locator) }

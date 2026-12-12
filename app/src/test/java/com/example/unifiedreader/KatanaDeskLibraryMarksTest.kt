@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KatanaDeskLibraryMarksTest {
@@ -26,14 +27,35 @@ class KatanaDeskLibraryMarksTest {
     }
 
     @Test
-    fun theBooksOfAnEarlierDeskStayOutWithAnyOtherDesk() {
-        val stored = mapOf(
-            "study" to setOf("katana_desk:item:18", "katana_desk:item:20"),
-            "old" to setOf("katana_desk:item:3"),
-        )
+    fun aBookOfAnEarlierDesksLibrarySyncsWithNoDeskAndComesBackWithItsOwn() {
+        val leftBehind = katanaDeskLeftBehindId("old", "katana_desk:item:18")
 
-        assertEquals(setOf("katana_desk:item:18", "katana_desk:item:20", "katana_desk:item:3"), katanaDeskLeftBehind(stored, "new"))
-        // Paired again with the desk they came from, its own books sync once more.
-        assertEquals(setOf("katana_desk:item:3"), katanaDeskLeftBehind(stored, "study"))
+        // Another desk's book 18 is another book: the marks left behind aren't a book of any desk's library.
+        assertNull(katanaDeskLibraryBookId(leftBehind))
+        assertTrue(isKatanaDeskLeftBehind(leftBehind))
+        assertEquals(emptyMap<String, String>(), katanaDeskLibraryLinks(listOf(leftBehind)))
+        // Paired again with the desk they came from, they're its book 18 once more; never another desk's.
+        assertEquals("katana_desk:item:18", katanaDeskBookBack("old", leftBehind))
+        assertNull(katanaDeskBookBack("new", leftBehind))
+    }
+
+    @Test
+    fun aBookOfAnEarlierDesksLibrarySaysWhereItIsWhenOpened() {
+        val otherwise = "That book isn't on this device's list yet."
+
+        assertEquals(KATANA_DESK_OTHER_PC_BOOK, katanaDeskBookNotHere(katanaDeskLeftBehindId("old", "katana_desk:item:18"), otherwise))
+        assertEquals(otherwise, katanaDeskBookNotHere("katana_desk:item:18", otherwise))
+        assertEquals(otherwise, katanaDeskBookNotHere(null, otherwise))
+    }
+
+    @Test
+    fun aBookOfTheDesksLibraryWithALinkedCopyHereOpensAsTheCopy() {
+        val links = mapOf("document-a" to "18", "katana_desk:item:18" to "18", "document-b" to "7")
+
+        assertEquals("document-a", katanaDeskCopyOf("katana_desk:item:18", links))
+        assertEquals("document-b", katanaDeskCopyOf("katana_desk:item:7", links))
+        // No copy here, or not a book of the desk's library: it opens as itself.
+        assertNull(katanaDeskCopyOf("katana_desk:item:20", links))
+        assertNull(katanaDeskCopyOf("document-a", links))
     }
 }

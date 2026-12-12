@@ -7,7 +7,7 @@ What changed in each version of Katana, newest first. The same notes come with e
 
 Your whole Katana Desk library on your phone, read straight from your PC, plus Home, Notes and a new Journal.
 
-- **Your PC's library, on the phone.** Link Katana with [Katana Desk](https://dawitsh.dev/Katana/desk/) 0.5.0 and every book on your computer shows up as its own library on the phone, with covers, folders and search. Open one and it reads straight from the PC: EPUB, PDF and comics, with no waiting for a download first. Download for offline keeps a copy for when you're away.
+- **Your PC's library, on the phone.** Link Katana with [Katana Desk](https://dawitsh.dev/Katana/desk/) 0.5.0 and every book on your computer shows up as its own library on the phone, with covers, folders and search. Open one and it reads straight from the PC: EPUB, PDF and comics, with no waiting for a download first. Download for offline keeps a copy for when you're away. A book that's already on the phone opens as that copy, so its place and notes stay in one book.
 - **At home and away.** Katana reaches your PC over your home Wi-Fi, and over [Tailscale](https://tailscale.com) (free for personal use) when you're out, switching between the two by itself.
 - **Your place, notes and words go both ways.** Read a chapter on the PC and pick up on the phone where you stopped, and the other way round. Notes, My words and reading time sync too.
 - **Home**, a new start page: today's goal, your streak, your reading time and pages, and what you're reading now. With Katana Desk it shows your PC's figures as well.
@@ -16,8 +16,8 @@ Your whole Katana Desk library on your phone, read straight from your PC, plus H
 - **More comics.** CB7 and CBT open now, and so do CBRs made with RAR 5. A comic with the wrong extension still opens.
 - **Clearer messages.** A book whose download never finished says so, and when Katana Desk can't send a book, you see why.
 - **Faster with big libraries.** Searching a library of 25,000 books answers as you type, and scrolling keeps up.
-- **Fixed:** Katana 1.3 could remove My words on Katana Desk that were saved in a book you didn't have on the phone. 1.4.0 leaves them alone, and the words in a book you read from the PC go both ways.
-- Everything you have comes across: books, reading places, highlights, bookmarks, My words and reading time. A highlight with a note becomes an Idea note. A Katana Desk you already linked stays linked, and an older Katana Desk keeps syncing your place, notes, words and reading time; the library and Home need 0.5.0.
+- **Fixed:** Katana 1.3 could remove My words on Katana Desk that were saved in a book you didn't have on the phone. 1.4.0 leaves them alone, and Katana Desk 0.5.0 now protects your words from older phones too. Update both apps: with Katana 1.3 and a Katana Desk older than 0.5.0, your words aren't safe until you update one of them.
+- Everything you have comes across: books, reading places, highlights, bookmarks, My words and reading time. A highlight with a note becomes an Idea note. Link a different PC and the notes and words you made in the first PC's library stay with that PC, so they never land on the wrong book. A Katana Desk you already linked stays linked, and an older Katana Desk keeps syncing your place, notes, words and reading time; the library and Home need 0.5.0.
 
 All of this is the work of [lykaiosx](https://github.com/lykaiosx). Thank you!
 

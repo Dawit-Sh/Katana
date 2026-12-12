@@ -24,6 +24,7 @@ class AppReaderCoordinator @Inject constructor(
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
     private val remoteReaderContentPreparer: RemoteReaderContentPreparer,
     private val readerWorkCoordinator: ReaderWorkCoordinator = ReaderWorkCoordinator(),
+    private val deskCopies: KatanaDeskCopies? = null,
 ) {
     private var readerSelectionRequestId = 0
     private val libraryScrollPositionByContext =
@@ -83,6 +84,13 @@ class AppReaderCoordinator @Inject constructor(
         // inside it, where the first request also renews the sign-in.
         placeWaitMillis: Long = DOWNLOADED_PROGRESS_PULL_BEFORE_OPEN_MILLIS,
     ) {
+        // A book of Katana Desk's library that's here as a linked copy too opens as the copy ([KatanaDeskCopies]).
+        deskCopies?.copyFor(item)?.let { copy ->
+            return onItemSelected(
+                copy, updateState, scope, refreshProgress, onSyncFailures, selectedReaderItem, openMode,
+                skipProgressSyncBeforeOpen, placeWaitMillis,
+            )
+        }
         val requestId = ++readerSelectionRequestId
         if (item.isKavitaSeriesContainer()) {
             updateState { state ->

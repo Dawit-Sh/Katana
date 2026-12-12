@@ -298,7 +298,8 @@ private class AppMyWordsActions(
     override fun open(word: SavedWord) {
         val item = itemsById[word.book.itemId]
         if (item == null) {
-            toasts?.show(AppToastMessage(text = MyWordsCopy.NotInLibrary, icon = AppToastIcon.Error))
+            val text = katanaDeskBookNotHere(word.book.itemId, MyWordsCopy.NotInLibrary)
+            toasts?.show(AppToastMessage(text = text, icon = AppToastIcon.Error))
             return
         }
         word.place?.locatorJson?.takeIf(String::isNotEmpty)?.let { locator -> myWords.openAt(item.id, locator) }
