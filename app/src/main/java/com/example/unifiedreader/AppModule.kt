@@ -963,7 +963,8 @@ object AppModule {
                 jumps = annotationJumps,
                 syncsHighlights = { item ->
                     item.syncsHighlightsWithGrimmory() ||
-                        item.format == FormatType.EPUB && (localCopies.isLinked(item) || katanaDesk.isLinked(item.id))
+                        item.format == FormatType.EPUB &&
+                        (localCopies.isLinked(item) || katanaDesk.isLinked(item.id) || item.sourceType == SourceType.KATANA_DESK)
                 },
                 streamedBooks = katanaDeskStreams,
             ),

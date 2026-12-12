@@ -473,6 +473,7 @@ class KatanaDeskSync @Inject constructor(
     )
     private val highlightWaiting = highlightStore.observeWaiting()
     private val bookmarkWaiting = bookmarkStore.observeWaiting()
+    private val markBooks = KatanaDeskMarkBooks(itemLookup, highlightStore, bookmarkStore, readerSessionStore)
     private val mutex = Mutex()
     private val started = AtomicBoolean(false)
     private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -569,7 +570,7 @@ class KatanaDeskSync @Inject constructor(
 
     /** A book opened here: when it's on the desk, the desk's newest place and marks come first (as with Grimmory). */
     fun onBooksOpened(itemIds: Collection<String>) {
-        if (itemIds.any(connection::isLinked)) syncSoon()
+        if (itemIds.any { connection.isLinked(it) || katanaDeskLibraryBookId(it) != null }) syncSoon()
     }
 
     /** Syncs now; how many books are on the desk, or null when it couldn't. */
@@ -638,8 +639,19 @@ class KatanaDeskSync @Inject constructor(
                 if (firstFailure == null) firstFailure = failure
             }
         }
-        // My words of the books both have, both ways (after the marks; a failure here doesn't hold up the rest).
-        runSuspendCatching { words.sync(desk, links) }.onFailure { failure ->
+        // The desk's own books read here (streamed or downloaded from its library): their highlights and bookmarks
+        // both ways too. Their places go with the library's own sync.
+        val libraryLinks = markBooks.libraryLinks()
+        markBooks.items(libraryLinks).forEach { item ->
+            runSuspendCatching { bookSync.syncMarks(api, desk.token, item, libraryLinks.getValue(item.id), tally) }.onFailure { failure ->
+                failure.rethrowIfServerAddressUnreachable()
+                Log.w(LOG_TAG, "Katana Desk sync of the marks in ${item.id} failed.", failure)
+                if (firstFailure == null) firstFailure = failure
+            }
+        }
+        // My words of the books both have, both ways (after the marks; a failure here doesn't hold up the rest). A
+        // book both in the desk's library and here as a linked copy keeps its words on the copy.
+        runSuspendCatching { words.sync(desk, libraryLinks + links) }.onFailure { failure ->
             failure.rethrowIfServerAddressUnreachable()
             Log.w(LOG_TAG, "Katana Desk sync of saved words failed.", failure)
         }
@@ -756,9 +768,14 @@ private class KatanaDeskBookSync(
             placeHere?.let { place -> if (pushPlace(api, token, item, place, deskBook)) tally.placesSent++ }
         }
         if (pushStatus(api, token, item, bookId)) tally.statusesSent++
+        syncMarks(api, token, item, bookId, tally)
+        reading.send(api, token, item, bookId)
+    }
+
+    /** Only the highlights and bookmarks: all a book of the desk's own library syncs here (its place goes with the library). */
+    suspend fun syncMarks(api: GrimmoryApi, token: String, item: ReadableItem, bookId: String, tally: KatanaDeskTally) {
         if (item.format == FormatType.EPUB) syncHighlights(api, token, item.annotatedBook(), bookId, tally)
         syncBookmarks(api, token, item, bookId, tally)
-        reading.send(api, token, item, bookId)
     }
 
     // This device's place, when it stayed and goes up: not sent yet (as Grimmory's queued saves) or newer.

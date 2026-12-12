@@ -108,4 +108,40 @@ class KatanaDeskWordsTest {
         assertEquals("Newer.", plan.take.single().sentence)
         assertEquals("Newer.\u0001", plan.base.getValue("frost|7"))
     }
+
+    @Test
+    fun aBaseLeftBy13RemovesNothingOnTheDesk() {
+        // 1.3 put the desk's word in a book it didn't have into the base without saving it; that book is here now.
+        val repressed = word("repressed", book = "18")
+        val base = usableKatanaDeskWordBase(mapOf(repressed.key to repressed.look), booksLastTime = null)
+
+        val plan = planKatanaDeskWords(here = emptyList(), desk = listOf(repressed), base = base, booksHere = setOf("18"))
+
+        assertTrue(plan.removeThere.isEmpty())
+        assertEquals(listOf("repressed"), plan.take.map { it.word })
+    }
+
+    @Test
+    fun aBookJustComeInStartsWithNothingKnown() {
+        val kept = word("frost")
+        val newcomer = word("repressed", book = "18")
+        val stored = mapOf(kept.key to kept.look, newcomer.key to newcomer.look)
+
+        val base = usableKatanaDeskWordBase(stored, booksLastTime = setOf("7"))
+        val plan = planKatanaDeskWords(here = listOf(kept), desk = listOf(kept, newcomer), base = base, booksHere = setOf("7", "18"))
+
+        assertEquals(setOf(kept.key), base.keys)
+        assertTrue(plan.removeThere.isEmpty() && plan.removeHere.isEmpty())
+        assertEquals(listOf("repressed"), plan.take.map { it.word })
+    }
+
+    @Test
+    fun aRemovalStillCarriesAcrossForABookBothHadLastTime() {
+        val frost = word("frost")
+        val base = usableKatanaDeskWordBase(mapOf(frost.key to frost.look), booksLastTime = setOf("7"))
+
+        val plan = planKatanaDeskWords(here = emptyList(), desk = listOf(frost), base = base, booksHere = setOf("7"))
+
+        assertEquals(listOf("frost"), plan.removeThere.map { it.word })
+    }
 }

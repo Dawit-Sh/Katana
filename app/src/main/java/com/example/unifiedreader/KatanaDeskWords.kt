@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import android.content.Context
+import androidx.core.content.edit
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.database.entity.SavedWordEntity
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -76,6 +77,15 @@ internal fun planKatanaDeskWords(
     (mine.keys + theirs.keys).forEach { key -> planner.decide(key, mine[key], theirs[key]) }
     return planner.plan()
 }
+
+/**
+ * The words both sides had after the last sync, kept only for the books both had then ([booksLastTime], the desk's ids).
+ * A book that has just come in (a book of the desk's library read here for the first time) starts with nothing known,
+ * so none of its words reads as removed on either side. A base with no books kept (left by 1.3, which put desk words
+ * it never saved into it) counts as nothing known: a word may come back, none is removed.
+ */
+internal fun usableKatanaDeskWordBase(base: Map<String, String>, booksLastTime: Set<String>?): Map<String, String> =
+    if (booksLastTime == null) emptyMap() else base.filterKeys { key -> key.substringAfterLast('|') in booksLastTime }
 
 private class KatanaDeskWordPlanner(private val base: Map<String, String>) {
     private val send = mutableListOf<KatanaDeskWord>()
@@ -210,7 +220,7 @@ class KatanaDeskWords @Inject constructor(
     internal suspend fun sync(desk: KatanaDeskPaired, links: Map<String, String>): Int = withContext(Dispatchers.IO) {
         val deskWords = client.words(desk) ?: return@withContext 0
         val dao = database.readerAnnotationDao()
-        val base = readBase(desk.deskId)
+        val base = usableKatanaDeskWordBase(readBase(desk.deskId), readBooks(desk.deskId))
         val now = System.currentTimeMillis()
         val here = dao.observeAllWords().first().mapNotNull { saved -> links[saved.itemId]?.let { saved to it } }
         val byKey = here.associate { (saved, book) -> saved.toDeskWord(book, base, now).let { it.key to (saved to it) } }
@@ -221,7 +231,7 @@ class KatanaDeskWords @Inject constructor(
         plan.take.forEach { word ->
             items[word.deskBookId]?.let { itemId -> dao.upsertWord(word.toSavedWord(byKey[word.key]?.first, itemId)) }
         }
-        writeBase(desk.deskId, plan.base)
+        writeBase(desk.deskId, plan.base, books = items.keys)
         plan.send.size + plan.take.size + plan.removeHere.size + plan.removeThere.size
     }
 
@@ -230,11 +240,19 @@ class KatanaDeskWords @Inject constructor(
             .mapNotNull { row -> row.split(SEPARATOR, limit = 2).takeIf { it.size == 2 } }
             .associate { (key, look) -> key to look }
 
-    private fun writeBase(deskId: String, base: Map<String, String>) {
-        prefs.edit().putStringSet(baseKey(deskId), base.map { (key, look) -> "$key$SEPARATOR$look" }.toSet()).apply()
+    // The books both had at the last sync (the desk's ids); null before the first sync that kept them.
+    private fun readBooks(deskId: String): Set<String>? = prefs.getStringSet(booksKey(deskId), null)
+
+    private fun writeBase(deskId: String, base: Map<String, String>, books: Set<String>) {
+        prefs.edit {
+            putStringSet(baseKey(deskId), base.map { (key, look) -> "$key$SEPARATOR$look" }.toSet())
+            putStringSet(booksKey(deskId), books.toSet())
+        }
     }
 
     private fun baseKey(deskId: String) = "base/$deskId"
+
+    private fun booksKey(deskId: String) = "books/$deskId"
 
     private companion object {
         const val PREFS = "katana_desk_words"
