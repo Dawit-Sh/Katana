@@ -63,6 +63,8 @@ jobs:
           path: |
             **/build/reports/tests/testDebugUnitTest/
             **/build/reports/tests/test/
+            **/hs_err_pid*.log
+            **/replay_pid*.log
           if-no-files-found: ignore
 
   static-checks:
