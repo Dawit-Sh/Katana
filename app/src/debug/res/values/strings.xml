@@ -1,4 +1,0 @@
-<resources>
-    <!-- The debug build installs beside Katana itself (applicationIdSuffix ".sync"), so it says which one it is. -->
-    <string name="app_name">Katana (sync test)</string>
-</resources>

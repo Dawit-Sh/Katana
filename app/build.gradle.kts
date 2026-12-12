@@ -37,11 +37,6 @@ android {
     }
 
     buildTypes {
-        debug {
-            // The Katana Desk library test build installs beside the real Katana (its own id, name and data),
-            // signed with this PC's debug key.
-            applicationIdSuffix = ".sync"
-        }
         release {
             // R8: much less code for the Fire 7 to load and check at every start. Keep rules in
             // proguard-rules.pro; the Baseline Profile is in src/main/baselineProfiles.
@@ -54,14 +49,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-        }
-        create("synctest") {
-            // The release build (R8, fast) as its own app beside Katana, like the debug build:
-            // "Katana (sync test)" (.sync), signed with this PC's debug key, one arm64 APK.
-            initWith(getByName("release"))
-            applicationIdSuffix = ".sync"
-            signingConfig = signingConfigs.getByName("debug")
-            matchingFallbacks += listOf("release")
         }
     }
 

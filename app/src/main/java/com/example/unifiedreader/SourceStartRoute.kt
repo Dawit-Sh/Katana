@@ -1,6 +1,5 @@
 package com.example.unifiedreader
 
-import android.app.Activity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,20 +57,8 @@ internal fun rememberSourceStartRequest(uiState: AppUiState): MutableState<Sourc
         decided = true
         if (noSources && request.value == null) request.value = SourceStartRequest(SourceStartMode.FirstLaunch)
     }
-    // The sync test build only: `adb shell am start ... --ez katana.first_run true` opens the first run on a phone
-    // that is already set up, so it can be checked without clearing the app's data (and its pairing).
-    LaunchedEffect(context) {
-        val activity = context as? Activity ?: return@LaunchedEffect
-        if (!context.packageName.endsWith(SYNC_TEST_SUFFIX)) return@LaunchedEffect
-        if (!activity.intent.getBooleanExtra(FIRST_RUN_EXTRA, false)) return@LaunchedEffect
-        activity.intent.removeExtra(FIRST_RUN_EXTRA)
-        request.value = SourceStartRequest(SourceStartMode.FirstLaunch)
-    }
     return request
 }
-
-private const val FIRST_RUN_EXTRA = "katana.first_run"
-private const val SYNC_TEST_SUFFIX = ".sync"
 
 /**
  * Whether no source is set up: true with no server signed in and no book from this device, false as soon as one is,
