@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.remoteItemId
@@ -34,6 +36,26 @@ internal class KatanaDeskMarkBooks(
     /** The books of [links] still in the library here (a book gone from the desk is left alone). */
     suspend fun items(links: Map<String, String>): List<ReadableItem> =
         if (links.isEmpty()) emptyList() else itemLookup.get().getItemsByIds(links.keys.toList()).filter { it.id in links }
+}
+
+/** The books left behind by every desk but [deskId], from what [KatanaDeskLeftBehind] keeps ([byDesk]). */
+internal fun katanaDeskLeftBehind(byDesk: Map<String, *>, deskId: String): Set<String> =
+    byDesk.entries.filter { (desk, _) -> desk != deskId }
+        .flatMapTo(HashSet()) { (_, books) -> (books as? Set<*>).orEmpty().filterIsInstance<String>() }
+
+/**
+ * The books of earlier desks' libraries that have marks or words here, by desk id. A desk numbers its books itself, so
+ * once another desk is paired the same number means another book: these never sync with any desk but their own.
+ */
+internal class KatanaDeskLeftBehind(private val prefs: SharedPreferences) {
+    fun otherThan(deskId: String): Set<String> = katanaDeskLeftBehind(prefs.all, deskId)
+
+    /** Another desk is paired: [deskId]'s books here ([itemIds]) stay its own, unless another desk's already. */
+    fun leave(deskId: String, itemIds: Collection<String>) {
+        val known = katanaDeskLeftBehind(prefs.all, deskId = "")
+        val adding = itemIds.filterNot { it in known }
+        if (adding.isNotEmpty()) prefs.edit { putStringSet(deskId, prefs.getStringSet(deskId, emptySet()).orEmpty() + adding) }
+    }
 }
 
 private val KATANA_DESK_ITEM_PREFIX = SourceType.KATANA_DESK.remoteItemId("")

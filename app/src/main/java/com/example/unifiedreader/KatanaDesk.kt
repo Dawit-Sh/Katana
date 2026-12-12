@@ -474,6 +474,7 @@ class KatanaDeskSync @Inject constructor(
     private val highlightWaiting = highlightStore.observeWaiting()
     private val bookmarkWaiting = bookmarkStore.observeWaiting()
     private val markBooks = KatanaDeskMarkBooks(itemLookup, highlightStore, bookmarkStore, readerSessionStore)
+    private val leftBehindBooks = KatanaDeskLeftBehind(context.getSharedPreferences(LEFT_BEHIND_PREFS, Context.MODE_PRIVATE))
     private val mutex = Mutex()
     private val started = AtomicBoolean(false)
     private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -516,10 +517,12 @@ class KatanaDeskSync @Inject constructor(
         val paired = client.pair(address, code, connection.deviceId)
         // Another desk than the one the books were linked with: its book ids mean other books, and the marks
         // carry the first desk's ids, which this one would read as removed: they go up to it as new instead.
-        if (connection.linkedDeskId != null && connection.linkedDeskId != paired.deskId) {
+        val before = connection.linkedDeskId
+        if (before != null && before != paired.deskId) {
             mutex.withLock {
                 withContext(Dispatchers.IO) { markServerMove.moveToNewServer(connection.links.value.keys.toList()) }
                 connection.saveLinks(emptyMap())
+                leftBehindBooks.leave(before, markBooks.libraryLinks().keys + words.libraryItems())
             }
         }
         connection.save(paired)
@@ -643,7 +646,8 @@ class KatanaDeskSync @Inject constructor(
         // both ways too. Their places go with the library's own sync. A book also here as a linked copy keeps its marks
         // on the copy only, so the same marks never sit on two books here.
         val copied = linked.mapTo(HashSet()) { links.getValue(it.id) }
-        val libraryLinks = markBooks.libraryLinks().filterValues { it !in copied }
+        val leftBehind = leftBehindBooks.otherThan(desk.deskId)
+        val libraryLinks = markBooks.libraryLinks().filter { (item, book) -> item !in leftBehind && book !in copied }
         markBooks.items(libraryLinks).forEach { item ->
             runSuspendCatching { bookSync.syncMarks(api, desk.token, item, libraryLinks.getValue(item.id), tally) }.onFailure { failure ->
                 failure.rethrowIfServerAddressUnreachable()
@@ -652,7 +656,7 @@ class KatanaDeskSync @Inject constructor(
             }
         }
         // My words of the books both have, both ways (after the marks; a failure here doesn't hold up the rest).
-        runSuspendCatching { words.sync(desk, libraryLinks + links) }.onFailure { failure ->
+        runSuspendCatching { words.sync(desk, libraryLinks + links, leftBehind) }.onFailure { failure ->
             failure.rethrowIfServerAddressUnreachable()
             Log.w(LOG_TAG, "Katana Desk sync of saved words failed.", failure)
         }
@@ -700,6 +704,7 @@ class KatanaDeskSync @Inject constructor(
     private companion object {
         const val LOG_TAG = "KatanaDesk"
         const val MOVES_PREFS = "katana_desk_moves"
+        const val LEFT_BEHIND_PREFS = "katana_desk_left_behind"
         const val SOON_MILLIS = 1_500L
         const val PLACE_SETTLE_MILLIS = 5_000L
         const val EVERY_MILLIS = 2 * 60_000L

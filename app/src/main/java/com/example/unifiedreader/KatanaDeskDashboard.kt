@@ -151,9 +151,11 @@ class KatanaDeskDashboardRepository @Inject constructor(
     private fun stateFor(paired: KatanaDeskPaired?, reach: KatanaDeskReach, kept: Kept?, checking: Boolean, reachable: Boolean?): DeskDashboardState {
         if (paired == null || paired.token.isBlank()) return DeskDashboardState.NotPaired
         val mine = kept?.takeIf { paired.deskId.isEmpty() || it.deskId == paired.deskId }
-        // The hello not in yet (a fresh pairing, a first start): what's kept shows, or a wait.
+        // The hello not in yet (a fresh pairing, a first start): what's kept shows, or a wait. A desk older than 0.5.0
+        // says no features at all.
         val serves = DASHBOARD_FEATURE in reach.features
-        if (!serves && reach.features.isNotEmpty() && (paired.deskId.isEmpty() || reach.deskId == paired.deskId)) return DeskDashboardState.OlderDesk
+        val helloIn = reach.deskId.isNotEmpty() && (paired.deskId.isEmpty() || reach.deskId == paired.deskId)
+        if (!serves && helloIn) return DeskDashboardState.OlderDesk
         if (mine == null) return DeskDashboardState.Waiting(checking, failed = reachable == false)
         return DeskDashboardState.Ready(mine.dashboard, mine.savedAt, fresh = reachable == true, checking = checking)
     }

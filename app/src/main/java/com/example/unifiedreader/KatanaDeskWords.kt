@@ -242,11 +242,18 @@ class KatanaDeskWords @Inject constructor(
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val client = KatanaDeskWordsClient(httpClient)
 
-    /** Syncs the words of the books in [links] (local book id to the desk's); how many words changed here or there. */
-    internal suspend fun sync(desk: KatanaDeskPaired, links: Map<String, String>): Int = withContext(Dispatchers.IO) {
+    /**
+     * Syncs the words of the books in [links] (local book id to the desk's); how many words changed here or there. The
+     * books of other desks' libraries ([leftBehind]) stay out.
+     */
+    internal suspend fun sync(
+        desk: KatanaDeskPaired,
+        links: Map<String, String>,
+        leftBehind: Set<String> = emptySet(),
+    ): Int = withContext(Dispatchers.IO) {
         val deskWords = client.words(desk) ?: return@withContext 0
         val dao = database.readerAnnotationDao()
-        val saved = dao.observeAllWords().first()
+        val saved = dao.observeAllWords().first().filterNot { it.itemId in leftBehind }
         val books = katanaDeskWordBooks(saved.map { it.itemId }, links)
         val base = usableKatanaDeskWordBase(readBase(desk.deskId), readBooks(desk.deskId), books.bookOf)
         val now = System.currentTimeMillis()
@@ -261,6 +268,13 @@ class KatanaDeskWords @Inject constructor(
         }
         writeBase(desk.deskId, plan.base, books = books.bookOf)
         plan.send.size + plan.take.size + plan.removeHere.size + plan.removeThere.size
+    }
+
+    /** The books of the desk's library that have words here. */
+    internal suspend fun libraryItems(): Set<String> = withContext(Dispatchers.IO) {
+        database.readerAnnotationDao().observeAllWords().first().mapNotNullTo(HashSet()) { word ->
+            word.itemId.takeIf { katanaDeskLibraryBookId(it) != null }
+        }
     }
 
     private fun readBase(deskId: String): Map<String, String> =
