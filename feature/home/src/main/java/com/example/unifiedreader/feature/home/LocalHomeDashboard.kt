@@ -157,7 +157,7 @@ object LocalHomeDashboard {
     }
 
     /** What a phone-only book's lastDevice says: not the PC. */
-    const val THIS_PHONE = "this phone"
+    const val THIS_PHONE = "this device"
 
     private const val MILLIS = 1000L
     private const val PERCENT = 100.0

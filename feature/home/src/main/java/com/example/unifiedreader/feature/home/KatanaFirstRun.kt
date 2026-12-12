@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.sp
 enum class FirstRunPick(val title: String, val text: String, val icon: String) {
     Desk("Katana Desk on my PC", "Read your PC's library here, streamed or downloaded.", "pc"),
     Grimmory("A Grimmory server", "Your own book server, at home or online.", "server"),
-    Files("Books on this phone", "Files in a folder on this phone.", "local"),
+    Files("Books on this device", "Files in a folder on this device.", "local"),
 }
 
 /** What is set up so far, as the app knows it: each step shows its own. */
@@ -101,7 +101,7 @@ enum class FirstRunGuide(val title: String, val need: Pair<String, String>?, val
         "Not finding your PC?",
         null,
         listOf(
-            "Check the phone is on the same Wi-Fi as the PC" to "Mobile data or a guest network can't see the PC.",
+            "Check this device is on the same Wi-Fi as the PC" to "Mobile data or a guest network can't see the PC.",
             "Check Katana Desk is open on the PC" to "Or running in the tray. Settings\u00A0›\u00A0Sync\u00A0on\u00A0this\u00A0Wi-Fi must be on.",
             "Away from home?" to "Then both need Tailscale. Tap “Away from home?” on this step.",
         ),
@@ -110,9 +110,9 @@ enum class FirstRunGuide(val title: String, val need: Pair<String, String>?, val
         "Reading away from home",
         "Do I need Tailscale?" to "Only to reach your PC from outside your home Wi-Fi: at work, travelling, on mobile data. At home you don't.",
         listOf(
-            "Install Tailscale on your PC and on this phone" to "From tailscale.com or the phone's app store. It's free for personal use.",
+            "Install Tailscale on your PC and on this device" to "From tailscale.com or your app store. It's free for personal use.",
             "Sign in with the same account on both" to "Google, Microsoft or Apple sign-in all work. Leave it switched on.",
-            "That's it" to "Katana finds the Tailscale address by itself and uses it whenever the phone isn't on your home Wi-Fi.",
+            "That's it" to "Katana finds the Tailscale address by itself and uses it whenever this device isn't on your home Wi-Fi.",
         ),
     ),
 }
@@ -184,7 +184,7 @@ fun KatanaFirstRun(
                                     status.grimmoryConnected,
                                 )
                                 FirstRunPick.Files -> Triple(
-                                    "This phone",
+                                    "This device",
                                     if (status.folderPicked) "${thousands(status.phoneBooks)} ${plural(status.phoneBooks, "book")} found" else "No folder yet",
                                     status.folderPicked,
                                 )
@@ -218,7 +218,7 @@ fun KatanaFirstRun(
                             FirstRunHow("How?", Modifier.padding(top = 6.dp)) { guide = FirstRunGuide.Grimmory }
                         }
                         FirstRunPick.Files -> {
-                            FirstRunTitle("Books on this phone", "Pick the folder that holds them.")
+                            FirstRunTitle("Books on this device", "Pick the folder that holds them.")
                             FirstRunField(if (status.folderPicked) "Folder picked" else "No folder yet", "Choose", actions::chooseFolder)
                             if (status.folderPicked) FirstRunOk("${thousands(status.phoneBooks)} ${plural(status.phoneBooks, "book")} found", "New books in that folder show up by themselves", done = true)
                         }

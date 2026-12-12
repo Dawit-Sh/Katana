@@ -764,7 +764,7 @@ private fun NotesExportSheet(book: NotesBook?, cards: List<NoteCard>, actions: N
     val p = LocalHomePalette.current
     KatanaSheet(onDismiss, "Export") {
         Text("Export your notes", style = sansStyle(18.sp, FontWeight.ExtraBold))
-        Text("Saves to a folder you pick on the phone.", style = sansStyle(13.sp, color = p.mute))
+        Text("Saves to a folder you pick on this device.", style = sansStyle(13.sp, color = p.mute))
         Box(Modifier.height(4.dp))
         val go = { choice: NotesExport ->
             onDismiss()
@@ -787,7 +787,7 @@ private fun KindsSheet(model: NotesUiModel, actions: NotesActions, onDismiss: ()
         Text("Kinds", style = sansStyle(18.sp, FontWeight.ExtraBold))
         if (model.kindsFromDesk) {
             Text(
-                "Your kinds come from Katana Desk, so your PC and this phone use the same ones. Add, rename or recolour them " +
+                "Your kinds come from Katana Desk, so your PC and this device use the same ones. Add, rename or recolour them " +
                     "there: Settings › Notes. A plain highlight needs no kind.",
                 style = sansStyle(13.sp, color = p.mute),
             )

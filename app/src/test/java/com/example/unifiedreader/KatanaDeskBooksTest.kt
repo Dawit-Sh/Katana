@@ -139,7 +139,7 @@ class KatanaDeskBooksTest {
             error("a file that won't import was kept")
         } catch (refused: java.io.IOException) {
             assertEquals(
-                "Sync: Test Novel?.epub came from the PC whole, but it isn't an EPUB this phone can open: the file itself " +
+                "Sync: Test Novel?.epub came from the PC whole, but it isn't an EPUB this device can open: the file itself " +
                     "is damaged. Put a good copy of the book in its place on the PC.",
                 refused.message,
             )

@@ -72,7 +72,7 @@ data class HomeUiModel(
     val goalMinutes: Int = 30,
     val wordBooks: List<HomeWordBook> = emptyList(),
     val nowEpochMillis: Long = System.currentTimeMillis(),
-    /** This phone's own name as the desk knows it ("samsung SM-A155F"), when known: a book read last there is "this phone". */
+    /** This phone's own name as the desk knows it ("samsung SM-A155F"), when known: a book read last there is "this device". */
     val phoneName: String = DEFAULT_PHONE_NAME,
     /** The round badge in the header: the signed-in Grimmory user's initial, else the paired desk's; blank shows the menu mark. */
     val initial: String = "",
@@ -83,7 +83,7 @@ data class HomeUiModel(
 )
 
 /** [HomeUiModel.phoneName] when the desk's name for this phone isn't known. */
-const val DEFAULT_PHONE_NAME = "your phone"
+const val DEFAULT_PHONE_NAME = "your device"
 
 /** The names this phone goes by: the desk's ("samsung SM-A155F") and its own ("Galaxy A15"). */
 internal val HomeUiModel.thisPhoneNames: List<String>

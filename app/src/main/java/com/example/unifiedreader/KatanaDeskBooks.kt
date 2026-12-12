@@ -218,7 +218,7 @@ internal fun deskBookNotImportedReason(file: File, name: String?, format: Format
     return when {
         file.length() == 0L -> "$shown is empty (0 bytes), so there's nothing to read. Put a good copy of the book in its place on the PC."
         else -> file.unfinishedDownloadPart()?.let { part -> unfinishedDownloadWords(shown, part) }
-            ?: "$shown came from the PC whole, but it isn't ${if (kind.first() in "AEIOU") "an" else "a"} $kind this phone can " +
+            ?: "$shown came from the PC whole, but it isn't ${if (kind.first() in "AEIOU") "an" else "a"} $kind this device can " +
             "open: the file itself is damaged. Put a good copy of the book in its place on the PC."
     }
 }

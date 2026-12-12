@@ -179,7 +179,7 @@ private fun HomeBody(
     }
     when (model.layout) {
         HomeLayout.Overview -> {
-            head(greeting(model.nowEpochMillis), if (fromPhone) "Reading on this phone" else "${formatCount(books)} books on your PC" + if (stale == null) " · in step" else "")
+            head(greeting(model.nowEpochMillis), if (fromPhone) "Reading on this device" else "${formatCount(books)} books on your PC" + if (stale == null) " · in step" else "")
             stale?.let { StaleLine(it.savedAtEpochMillis, model.nowEpochMillis, it.checking, actions::retry) }
             ContinueCard(d.continueBook, big = false, model = model, onOpen = actions::openBook, onDetails = onBook, onLibrary = actions::openLibrary)
             HomeSegments(periods, period, onPeriod)
@@ -200,7 +200,7 @@ private fun HomeBody(
             TopBooksCard(figures.top, 3, refs, onBook, onDay, figures.topWords)
         }
         HomeLayout.Shelf -> {
-            head("Your books", if (fromPhone) "${d.reading.size} on the go on this phone" else "${formatCount(books)} on your PC · ${d.reading.size} on the go")
+            head("Your books", if (fromPhone) "${d.reading.size} on the go on this device" else "${formatCount(books)} on your PC · ${d.reading.size} on the go")
             stale?.let { StaleLine(it.savedAtEpochMillis, model.nowEpochMillis, it.checking, actions::retry) }
             val bookDays = remember(d) { d.bookDaysFigures() }
             ContinueCard(
@@ -225,7 +225,7 @@ private fun HomeBody(
             }
         }
         HomeLayout.Stats -> {
-            head("Your reading", "${period.words.replaceFirstChar(Char::uppercase)} · " + if (fromPhone) "on this phone" else "PC and phone together")
+            head("Your reading", "${period.words.replaceFirstChar(Char::uppercase)} · " + if (fromPhone) "on this device" else "PC and phone together")
             stale?.let { StaleLine(it.savedAtEpochMillis, model.nowEpochMillis, it.checking, actions::retry) }
             HomeSegments(periods, period, onPeriod)
             // The four figures each with a picture of its own beside it: the period's line, the shelf of pages, the last
@@ -273,7 +273,7 @@ private fun LayoutSheet(model: HomeUiModel, actions: HomeActions, onDismiss: () 
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 26.dp)) {
             Text("Layout and colour", style = sansStyle(18.sp, FontWeight.ExtraBold))
-            Text("Kept on this phone; Katana Desk keeps its own.", style = sansStyle(13.sp, color = p.mute))
+            Text("Kept on this device; Katana Desk keeps its own.", style = sansStyle(13.sp, color = p.mute))
             HomeLayout.entries.forEach { layout ->
                 val on = layout == model.layout
                 Row(

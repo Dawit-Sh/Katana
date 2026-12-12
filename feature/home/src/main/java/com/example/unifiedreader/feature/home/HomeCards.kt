@@ -169,13 +169,13 @@ internal fun StaleLine(savedAt: Long, now: Long, checking: Boolean, onRetry: () 
 // ---------- your book ----------
 
 /**
- * Where a book was read last: "your PC", "this phone" (by any name this phone goes by on the desk), or another
+ * Where a book was read last: "your PC", "this device" (by any name this device goes by on the desk), or another
  * phone's short name ("SM-A155F").
  */
 internal fun deviceWhere(device: String, thisPhone: Collection<String>): String = when {
     isPcDevice(device) -> "your PC"
-    device.isBlank() || device == LocalHomeDashboard.THIS_PHONE -> "this phone"
-    thisPhone.any { it.equals(device.trim(), ignoreCase = true) } -> "this phone"
+    device.isBlank() || device == LocalHomeDashboard.THIS_PHONE -> "this device"
+    thisPhone.any { it.equals(device.trim(), ignoreCase = true) } -> "this device"
     else -> shortDeviceName(device)
 }
 
@@ -466,7 +466,7 @@ internal fun SittingsCard(
         Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
             today.sittings.forEach { s ->
-                val title = titleOf(s.bookId).ifBlank { if (s.bookId.isBlank()) "A book on your phone" else "A book" }
+                val title = titleOf(s.bookId).ifBlank { if (s.bookId.isBlank()) "A book on this device" else "A book" }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -979,7 +979,7 @@ internal fun PairHint(older: Boolean, onPair: () -> Unit) {
     val p = LocalHomePalette.current
     HomeCard(background = p.panel2) {
         Text(
-            if (older) "Your Katana Desk sends no Home figures yet. Update it on your PC; until then these are this phone's own." else "These are this phone's own figures. Pair with Katana Desk to add your PC's books and reading.",
+            if (older) "Your Katana Desk sends no Home figures yet. Update it on your PC; until then these are this device's own." else "These are this device's own figures. Pair with Katana Desk to add your PC's books and reading.",
             style = sansStyle(13.sp, color = p.mute),
         )
         if (!older) HomeGhostButton("Pair with Katana Desk", onPair, Modifier.padding(top = 10.dp))
@@ -999,7 +999,7 @@ internal fun LoadingCard(unreachable: Boolean, onRetry: () -> Unit) {
         )
         Text(
             if (unreachable) {
-                "Open Katana Desk on your PC, on the same Wi-Fi or on Tailscale, then try again. Your figures stay on this phone once they've come."
+                "Open Katana Desk on your PC, on the same Wi-Fi or on Tailscale, then try again. Your figures stay on this device once they've come."
             } else {
                 "Your books, what you're reading and how long, PC and phone together. This takes a moment the first time."
             },

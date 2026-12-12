@@ -632,7 +632,7 @@ private fun JournalExportSheet(actions: JournalActions, onDismiss: () -> Unit) {
     val p = LocalHomePalette.current
     KatanaSheet(onDismiss, "Export") {
         Text("Export the journal", style = sansStyle(18.sp, FontWeight.ExtraBold))
-        Text("Saves to a folder you pick on the phone.", style = sansStyle(13.sp, color = p.mute))
+        Text("Saves to a folder you pick on this device.", style = sansStyle(13.sp, color = p.mute))
         Box(Modifier.height(4.dp))
         val go = { choice: JournalExport ->
             onDismiss()

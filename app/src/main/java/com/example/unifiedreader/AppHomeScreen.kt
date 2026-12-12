@@ -231,7 +231,7 @@ internal fun rememberHomeParts(
     )
     val dark = MaterialTheme.colorScheme.background.luminance() < HALF
     val toasts = LocalAppToastState.current
-    val notHere: () -> Unit = { toasts?.show(AppToastMessage(text = "That book isn't on this phone's list yet. It comes with the next sync.", icon = AppToastIcon.Error)) }
+    val notHere: () -> Unit = { toasts?.show(AppToastMessage(text = "That book isn't on this device's list yet. It comes with the next sync.", icon = AppToastIcon.Error)) }
     val actions = object : HomeActions {
         override fun openBook(book: HomeBookRef) {
             val item = resolve(book)

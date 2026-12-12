@@ -39,11 +39,11 @@ class HomeLinesTest {
 
     @Test
     fun `a book read last on this phone says this phone, by either of its names`() {
-        assertEquals("this phone", deviceWhere("samsung SM-A155F", names))
-        assertEquals("this phone", deviceWhere("SAMSUNG sm-a155f", names))
-        assertEquals("this phone", deviceWhere("Galaxy A15", names))
-        assertEquals("this phone", deviceWhere("", emptyList()))
-        assertEquals("this phone", deviceWhere(LocalHomeDashboard.THIS_PHONE, emptyList()))
+        assertEquals("this device", deviceWhere("samsung SM-A155F", names))
+        assertEquals("this device", deviceWhere("SAMSUNG sm-a155f", names))
+        assertEquals("this device", deviceWhere("Galaxy A15", names))
+        assertEquals("this device", deviceWhere("", emptyList()))
+        assertEquals("this device", deviceWhere(LocalHomeDashboard.THIS_PHONE, emptyList()))
         assertEquals("your PC", deviceWhere("pc", names))
         assertEquals("Pixel 8", deviceWhere("Google Pixel 8", names))
     }
@@ -55,7 +55,7 @@ class HomeLinesTest {
             listOf("Last read on your PC · 14 min ago", "Last read on your PC"),
             deviceLines("pc", now - 14 * 60_000L, now, names),
         )
-        assertEquals(listOf("Last read on this phone"), deviceLines("samsung SM-A155F", null, now, names))
+        assertEquals(listOf("Last read on this device"), deviceLines("samsung SM-A155F", null, now, names))
     }
 
     @Test

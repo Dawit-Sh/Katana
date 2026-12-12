@@ -405,7 +405,7 @@ internal fun DevicesSheet(
             }
         }
         if (paired && devices.none(HomeDevice::isPc)) DeviceRow("pc", "Katana Desk", "paired") {}
-        DeviceRow("phone", "This phone", phoneModel.ifBlank { "Android" }) {}
+        DeviceRow("phone", "This device", phoneModel.ifBlank { "Android" }) {}
         devices.filterNot(HomeDevice::isPc).filterNot { isThisPhone(it, phoneId, phoneNames) }.forEach { d ->
             DeviceRow("phone", d.name, d.lastSeenAtEpochMillis?.let { "last in step ${ageLine(it, now)}" } ?: "paired with your PC") {}
         }
