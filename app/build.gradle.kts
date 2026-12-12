@@ -113,6 +113,10 @@ val hostLibArchive = providers.environmentVariable("KATANA_HOST_LIBARCHIVE").orN
 val rar5Sample = providers.environmentVariable("KATANA_RAR5_SAMPLE").orNull
 val unfinishedSample = providers.environmentVariable("KATANA_UNFINISHED_SAMPLE").orNull
 tasks.withType<Test>().configureEach {
+    // The JVM that runs these tests (JBR 21.0.10 on CI) crashed twice on 2026-12-12 in its C2 compiler (SIGSEGV in
+    // Node::uncast) while compiling androidx.sqlite's FrameworkSQLiteStatement.executeInsert under Robolectric: C1
+    // only keeps it up. Every test still runs; the app itself runs on Android's ART, which this doesn't touch.
+    jvmArgs("-XX:TieredStopAtLevel=1")
     hostLibArchive?.let { folder -> systemProperty("java.library.path", folder) }
     rar5Sample?.let { file -> systemProperty("katana.rar5.sample", file) }
     unfinishedSample?.let { file -> systemProperty("katana.unfinished.sample", file) }
