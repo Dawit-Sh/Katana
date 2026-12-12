@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -446,7 +447,7 @@ internal fun SittingsCard(
     val p = LocalHomePalette.current
     val today = model.dashboard?.todayDetail ?: HomeToday()
     HomeCard(onClick = if (list) null else onDay) {
-        HomeCardHead(label) {
+        HomeCardHead(label, title = null) {
             Text(dayLabel(model.dashboard?.today.orEmpty()), style = monoStyle(12.sp, color = p.mute))
             GoButton("Open the journal", onDay)
         }
@@ -670,7 +671,7 @@ internal fun RecentCard(books: List<HomeBook>, count: Int, onBook: (HomeBookRef)
 internal fun DotsCard(chart: DotChart, period: HomePeriod, onDay: () -> Unit, showUnit: Boolean = true) {
     val p = LocalHomePalette.current
     HomeCard(onClick = onDay) {
-        HomeCardHead("Reading time · ${period.words}") {
+        HomeCardHead("Reading time · ${period.words}", title = null) {
             if (chart.split) {
                 LegendItem(p.pc, "PC")
                 LegendItem(p.phone, "phone")
@@ -727,7 +728,7 @@ internal fun DotsCard(chart: DotChart, period: HomePeriod, onDay: () -> Unit, sh
 internal fun WhenCard(data: WhenYouRead, onOpen: () -> Unit) {
     val p = LocalHomePalette.current
     HomeCard(onClick = onOpen) {
-        HomeCardHead("When you read · this year") {
+        HomeCardHead("When you read · this year", title = null) {
             Text("less", style = sansStyle(11.sp, color = p.mute))
             listOf(0.25f, 0.45f, 0.7f, 1f).forEach { LegendDot(lerp(p.panel, p.heat, it), square = true) }
             Text("more", style = sansStyle(11.sp, color = p.mute))
@@ -794,7 +795,7 @@ internal fun PieCard(library: HomeLibrary, countKey: String, onLibrary: () -> Un
     val byBooks = hasKinds && !bySpace
     val slices = remember(library.formats, library.kinds, byBooks) { if (byBooks) PebblePie.kindSlices(library.kinds) else PebblePie.slices(library.formats) }
     val layout = remember(slices) { PebblePie.layout(slices) }
-    var picked by rememberSaveable(slices) { mutableStateOf(-1) }
+    var picked by rememberSaveable(slices) { mutableIntStateOf(-1) }
     HomeCard {
         // A short head that always fits beside the switch; the folders (long on a PC with several) on a line of their own.
         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {

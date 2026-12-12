@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.home
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,12 +17,12 @@ class HomePreferences(context: Context) {
 
     fun setLayout(layout: HomeLayout) {
         layoutState.value = layout
-        prefs.edit().putString(KEY_LAYOUT, layout.name).apply()
+        prefs.edit { putString(KEY_LAYOUT, layout.name) }
     }
 
     fun setColour(colour: HomeColour) {
         colourState.value = colour
-        prefs.edit().putString(KEY_COLOUR, colour.name).apply()
+        prefs.edit { putString(KEY_COLOUR, colour.name) }
     }
 
     private inline fun <reified T : Enum<T>> read(key: String, fallback: T): T =

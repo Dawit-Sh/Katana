@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -133,7 +134,7 @@ fun KatanaFirstRun(
     val palette = remember(colour, dark) { homePalette(colour, dark) }
     var picksSaved by rememberSaveable { mutableStateOf(listOf(FirstRunPick.Desk.name)) }
     val picks = picksSaved.mapNotNull { name -> FirstRunPick.entries.firstOrNull { it.name == name } }.toSet()
-    var step by rememberSaveable { mutableStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
     var guide by rememberSaveable { mutableStateOf<FirstRunGuide?>(null) }
     val steps: List<FirstRunPick?> = listOf<FirstRunPick?>(null) + FirstRunPick.entries.filter { it in picks } + listOf<FirstRunPick?>(null)
     val at = step.coerceIn(0, steps.lastIndex)

@@ -138,7 +138,7 @@ internal fun HomeLabel(text: String, modifier: Modifier = Modifier, color: Color
 
 /** A card's head: the label and its 18-point line under it, with something on the right (a ↗ button, a legend). */
 @Composable
-internal fun HomeCardHead(label: String, title: String? = null, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
+internal fun HomeCardHead(label: String, title: String?, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(modifier = modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             HomeLabel(label)

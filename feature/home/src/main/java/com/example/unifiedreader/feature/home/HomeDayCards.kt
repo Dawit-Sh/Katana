@@ -52,7 +52,7 @@ internal fun HeatCard(grid: HeatGrid, today: String) {
     val p = LocalHomePalette.current
     var picked by remember(grid) { mutableStateOf<Pair<Int, Int>?>(null) }
     HomeCard {
-        HomeCardHead("When you read") {
+        HomeCardHead("When you read", title = null) {
             Text("less", style = sansStyle(11.sp, color = p.mute))
             listOf(0.25f, 0.45f, 0.7f, 1f).forEach { LegendDot(lerp(p.panel, p.heat, it), square = true) }
             Text("more", style = sansStyle(11.sp, color = p.mute))

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
 import com.example.unifiedreader.feature.annotations.NoteKind
 
 /** The board's phone tab bar (round 3): Home, Library, Notes, Words, Journal. Lists sit inside Library, Settings in the avatar sheet. */
@@ -220,7 +221,7 @@ internal fun SearchField(value: String, onValue: (String) -> Unit, placeholder: 
 
 /** A kind's colour as a Compose colour ("#ff8a6b"). */
 internal fun kindColor(kind: NoteKind): Color =
-    runCatching { Color(android.graphics.Color.parseColor(kind.color)) }.getOrDefault(Color(0xFFB79CFF))
+    runCatching { Color(kind.color.toColorInt()) }.getOrDefault(Color(0xFFB79CFF))
 
 /** The board's kind chip (.kchip): its colour dot, name and count; filled when picked. */
 @Composable
