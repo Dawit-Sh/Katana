@@ -33,10 +33,40 @@ Once it's installed, Katana updates itself from Settings › About, and an updat
 - **Notes**, for the thoughts that go with a highlight: each has a kind (Idea, Inspiration, Interpretation, Question, Fact or Highlight) and #tags, and you can see them by book, as all cards or by kind. Three come back each day for **Review**. See [Notes, Review and the Journal](#notes-review-and-the-journal).
 - A **Journal** of your reading days, with stats, a table of your books and an export.
 - A light or dark theme from the sun / moon button, and a first-run setup with a How? guide at each step.
-- Works with [Katana Desk](https://github.com/Dawit-Sh/katana-desk) on your computer: your notes go both ways between the two.
+- Works with [Katana Desk](https://github.com/Dawit-Sh/katana-desk) on your computer: every book on your PC shows up on the phone and reads straight from it, and your place, notes, words and reading time go both ways. See [Your PC's library on the phone](#your-pcs-library-on-the-phone).
 - Export your highlights and notes as Markdown, and back everything up to a file.
-- Works away from home too, over something like Tailscale.
+- Works away from home too, over Tailscale.
 - Runs on old Amazon Fire tablets and on new phones alike.
+
+## Your PC's library on the phone
+
+With [Katana Desk](https://github.com/Dawit-Sh/katana-desk) 0.5.0 or newer on your computer, Katana uses the PC as a
+library server:
+
+- **Every book on the PC, on the phone.** The Katana Desk library shows all of them, with their covers, folders and
+  search. Open one and it reads straight from the PC: EPUB, PDF and comics are streamed, so nothing has to be copied
+  first. **Download for offline** keeps a book on the phone for when the PC is off or you're away.
+- **Your place follows you.** Turn a page on the phone and the PC has it, and the other way round.
+- **Notes, My words and reading time sync both ways**, and Home and the Journal can show the PC's figures too.
+
+<p align="center">
+  <img src="docs/images/phone-library.jpg" alt="The Katana Desk library on the phone: the PC's books with their covers and reading progress" width="230">
+</p>
+
+**Setting it up at home:**
+
+1. On the PC, open Katana Desk and press **Link a device** in the sidebar. It shows a six-digit code for five minutes.
+2. On the phone, open Katana's Settings › Sources › Katana Desk. On the same Wi-Fi it finds the PC by itself: type the
+   code. (The first-run setup offers Katana Desk too.)
+3. The first time, Windows asks whether Katana Desk may use the network. **Private networks** is enough.
+
+**Away from home** (at work, travelling, on mobile data): install [Tailscale](https://tailscale.com) (free for personal
+use) on the PC and on the phone, and sign in to both with the same account. Katana finds the PC's Tailscale address by
+itself and switches to it whenever the phone isn't on your home Wi-Fi. To reach your books with the Desk window closed,
+turn on **Keep running in the tray** in Katana Desk's Settings › Sync on this Wi-Fi.
+
+A Katana Desk older than 0.5.0 still syncs your place, notes, words and reading time; the library and Home need 0.5.0.
+What the two apps say to each other is in [docs/sync.md](docs/sync.md).
 
 ## Notes, Review and the Journal
 
@@ -57,7 +87,7 @@ The bottom bar has five places: **Home**, **Library**, **Notes**, **Words** and 
 
 ### With Katana Desk
 
-Link your phone to [Katana Desk](https://github.com/Dawit-Sh/katana-desk) from the avatar at the top, then Link another device, with the code from the Desk's own Link a device. Notes go both ways, matched by their own id, so a note is never made twice. Your phone can also read the Desk's Home figures, its Journal, and a spoiler-safe peek, so both apps show the same numbers. The details of what they say to each other are in [docs/sync.md](docs/sync.md).
+Notes go both ways with [Katana Desk](https://github.com/Dawit-Sh/katana-desk), matched by their own id, so a note is never made twice. Your phone can also read the Desk's Home figures, its Journal, and a spoiler-safe peek, so both apps show the same numbers.
 
 ### Comics and other files
 

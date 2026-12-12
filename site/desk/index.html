@@ -70,9 +70,11 @@
     .install code { font-size: 13px; }
 
     h2 { margin: 44px 0 10px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
-    ul.features { margin: 0; padding-left: 20px; }
-    ul.features li { margin: 6px 0; }
+    ul.features, ol.features { margin: 0; padding-left: 20px; }
+    ul.features li, ol.features li { margin: 6px 0; }
     ul.features li::marker { color: var(--quiet); }
+    ol.features + .note { margin-top: 12px; }
+    h3 { margin: 28px 0 6px; font-size: 18px; font-weight: 700; }
 
     .note { margin: 0; }
     footer { margin: 52px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--quiet); }
@@ -162,7 +164,7 @@
       <li>Notes with a kind (Idea, Inspiration, Interpretation, Question, Fact or Highlight) and #tags, seen by book, as all cards or by kind. A peek at the passage that never shows what's ahead of your place, and exports as Markdown or CSV.</li>
       <li>Review: three of your notes a day. Keep brings one back in a month, Let it go takes it out.</li>
       <li>A Journal of your reading: a calendar of days with a page for each, stats for the week, month and year, a table of your books, and an export.</li>
-      <li>Your phone: link Katana on Android and your notes go both ways.</li>
+      <li>A library for your phone: every book on this PC shows up in Katana on Android and reads straight from here, at home over Wi-Fi or away over Tailscale. Your place, notes, words and reading time go both ways. See below.</li>
       <li>A sun / moon button for light or dark, and a first-run setup with a How? guide at each step.</li>
       <li>Ctrl K finds anything: books, authors, highlights, notes, bookmarks and words.</li>
       <li>Eight themes, your own covers for any book, reading lists, and a second window when you want two books open.</li>
@@ -187,6 +189,29 @@
       <img src="review.jpg" alt="Review: a note card with Keep and Let it go" width="1600" height="1001" loading="lazy">
       <img src="journal-days.jpg" alt="The Journal's Days tab: a four-week calendar and the page for one day" width="1600" height="1001" loading="lazy">
     </div>
+
+    <h2>Your phone</h2>
+    <p class="note">
+      With <a href="../">Katana for Android</a> 1.4.0 or newer, your phone uses this PC as its library. It shows every
+      book with its cover and folders, and opens them straight from here: EPUB, PDF and comics are streamed, so nothing
+      has to be copied first. Download for offline keeps a book on the phone for when the PC is off. Turn a page on
+      the phone and the place shows up here, and the other way round. Notes, My words and reading time sync both ways.
+    </p>
+    <figure class="shot">
+      <img src="link-device.jpg" alt="Link a device: open Katana on the phone, type the six-digit code shown here, and on the same Wi-Fi the phone finds this PC by itself; Tailscale for away from home" width="1600" height="1000" loading="lazy">
+    </figure>
+    <h3>Setting it up</h3>
+    <ol class="features">
+      <li>Press Link a device in the sidebar. A six-digit code shows for five minutes, and each code links one phone.</li>
+      <li>On the phone, open Katana and pick Katana Desk (the first time it asks; later it's in Settings). On the same Wi-Fi it finds this PC by itself: type the code.</li>
+      <li>The first time, Windows asks whether Katana Desk may use the network. Private networks is enough.</li>
+    </ol>
+    <p class="note">
+      To read away from home, install <a href="https://tailscale.com">Tailscale</a> (free for personal use) on this PC
+      and on the phone, and sign in to both with the same account. Katana finds this PC's Tailscale address by itself.
+      To keep your books there with the window closed, turn on Keep running in the tray in Settings › Sync on this
+      Wi-Fi, and Start with Windows so it's back after a restart. A phone still on Katana 1.3 keeps syncing as before.
+    </p>
 
     <h2>What it isn't</h2>
     <p class="note">

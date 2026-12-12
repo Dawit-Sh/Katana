@@ -63,9 +63,10 @@
     .install { margin: 14px 0 0; font-size: 14px; color: var(--quiet); }
 
     h2 { margin: 44px 0 10px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
-    ul.features { margin: 0; padding-left: 20px; }
-    ul.features li { margin: 6px 0; }
+    ul.features, ol.features { margin: 0; padding-left: 20px; }
+    ul.features li, ol.features li { margin: 6px 0; }
     ul.features li::marker { color: var(--quiet); }
+    ol.features + .note { margin-top: 12px; }
 
     .desk {
       display: flex; align-items: center; gap: 16px; margin: 14px 0 0; padding: 14px 16px;
@@ -80,6 +81,7 @@
     .shot { margin: 28px 0 0; }
     .shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
     .shot figcaption { margin: 8px 0 0; font-size: 14px; color: var(--quiet); text-align: center; }
+    .phone-one { max-width: 280px; margin-left: auto; margin-right: auto; }
     .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0 0; }
     .phones img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
     h3 { margin: 28px 0 6px; font-size: 18px; font-weight: 700; }
@@ -159,7 +161,7 @@
       <img src="desk/library.jpg" alt="" width="96" height="60" loading="lazy">
       <div>
         <b>Katana Desk, for Windows and Linux</b>
-        <span>The same reader on your computer. Your place, highlights and bookmarks follow you through Grimmory.</span>
+        <span>The same reader on your computer, and a library for your phone: every book on your PC, read straight from it.</span>
       </div>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </a>
@@ -173,12 +175,35 @@
       <li>Save words and go over them as flashcards, or see them as a graph that links words with the same meaning across your books. Bookmark pages, search inside a book, and share a highlight as a quote card, on a colour, the book's cover or a photo of your own.</li>
       <li>A Home page with today's goal, your streak and how your reading time went, and a pie of your library by kind of book or by the space each format takes.</li>
       <li>Notes, Review and a Journal, below.</li>
-      <li>Works with Katana Desk: your notes go both ways between your phone and your computer.</li>
+      <li>Works with Katana Desk on your computer: every book on your PC shows up on the phone and reads straight from it, and your place, notes, words and reading time go both ways. See below.</li>
       <li>A light or dark theme from the sun / moon button.</li>
       <li>Export your highlights and notes as Markdown, and back everything up to a file.</li>
-      <li>Works away from home too, over something like Tailscale.</li>
+      <li>Works away from home too, over Tailscale.</li>
       <li>Runs on old Amazon Fire tablets and on new phones alike.</li>
     </ul>
+
+    <h2>Your PC's library on the phone</h2>
+    <p class="note">
+      With <a href="desk/">Katana Desk</a> 0.5.0 or newer on your computer, Katana uses the PC as a library server.
+      Every book on it shows up on the phone with its cover, folders and search, and opens straight from the PC:
+      EPUB, PDF and comics are streamed, so nothing has to be copied first. Download for offline keeps a book on the
+      phone for when the PC is off. Your place follows you both ways, and so do your notes, My words and reading time.
+    </p>
+    <figure class="shot phone-one">
+      <img src="phone-library.jpg" alt="The Katana Desk library on the phone: the PC's books with their covers and reading progress" width="1080" height="2340" loading="lazy">
+    </figure>
+    <h3>Setting it up</h3>
+    <ol class="features">
+      <li>On the PC, open Katana Desk and press Link a device in the sidebar. It shows a six-digit code for five minutes.</li>
+      <li>On the phone, open Katana's Settings › Sources › Katana Desk. On the same Wi-Fi it finds the PC by itself: type the code.</li>
+      <li>The first time, Windows asks whether Katana Desk may use the network. Private networks is enough.</li>
+    </ol>
+    <p class="note">
+      Away from home, install <a href="https://tailscale.com">Tailscale</a> (free for personal use) on the PC and the
+      phone, signed in with the same account. Katana finds the PC's Tailscale address by itself and switches to it
+      whenever the phone isn't on your home Wi-Fi. To reach your books with the Desk window closed, turn on Keep
+      running in the tray in Katana Desk's Settings › Sync on this Wi-Fi.
+    </p>
 
     <h2>Notes, Review and the Journal</h2>
     <div class="phones">
