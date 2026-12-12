@@ -100,6 +100,9 @@ class AppStartupLibraryStateTest {
         blockedScan.release()
     }
 
+    // Pinned to a single-threaded, eager Main like the test below: on the multi-threaded default dispatcher the
+    // startup refresh races the assertions.
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `partial cached local availability keeps uncached selected library pending on startup`() {
         val cachedItem = sampleItem(
@@ -130,31 +133,37 @@ class AppStartupLibraryStateTest {
             freshStoredItemIds = setOf(cachedItem.id, uncachedItem.id),
         )
 
-        val viewModel = createViewModel(
-            sampleItems = listOf(cachedItem, uncachedItem),
-            remoteDownloadDataSources = listOf(blockedScan),
-            remoteItemLocalStateCache = localStateCache,
-            sourceNavigationPreferencesStore = FakeSourceNavigationPreferencesStore(
-                SourceNavigationPreferences(sourceOrder = listOf(SourceType.KAVITA)),
-            ),
-            libraryBrowsePreferencesStore = FakeLibraryBrowsePreferencesStore(
-                LibraryBrowsePreferences(
-                    filtersBySource = mapOf(
-                        SourceType.KAVITA to LibraryFilterState(
-                            libraries = setOf(uncachedItem.libraryId),
-                            fileLocations = setOf(LibraryFileLocation.LOCAL),
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        var viewModel: AppViewModel? = null
+        try {
+            viewModel = createViewModel(
+                sampleItems = listOf(cachedItem, uncachedItem),
+                remoteDownloadDataSources = listOf(blockedScan),
+                remoteItemLocalStateCache = localStateCache,
+                sourceNavigationPreferencesStore = FakeSourceNavigationPreferencesStore(
+                    SourceNavigationPreferences(sourceOrder = listOf(SourceType.KAVITA)),
+                ),
+                libraryBrowsePreferencesStore = FakeLibraryBrowsePreferencesStore(
+                    LibraryBrowsePreferences(
+                        filtersBySource = mapOf(
+                            SourceType.KAVITA to LibraryFilterState(
+                                libraries = setOf(uncachedItem.libraryId),
+                                fileLocations = setOf(LibraryFileLocation.LOCAL),
+                            ),
                         ),
                     ),
                 ),
-            ),
-        )
-        val state = viewModel.uiState
+            )
+            val state = viewModel.uiState
 
-        assertFalse(state.isRemoteItemLocalStateKnown)
-        assertTrue(state.isSelectedLibraryLocalAvailabilityPending)
-        assertTrue(state.visibleItems.isEmpty())
-
-        blockedScan.release()
+            assertFalse(state.toString(), state.isRemoteItemLocalStateKnown)
+            assertTrue(state.toString(), state.isSelectedLibraryLocalAvailabilityPending)
+            assertTrue(state.toString(), state.visibleItems.isEmpty())
+        } finally {
+            blockedScan.release()
+            viewModel?.let(::clearViewModel)
+            Dispatchers.resetMain()
+        }
     }
 
     // In production viewModelScope runs on the single-threaded Dispatchers.Main.immediate, which the
