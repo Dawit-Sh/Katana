@@ -134,6 +134,7 @@ internal fun createViewModel(
         ),
     ),
     readableItemRepository: FakeReadableItemRepository = FakeReadableItemRepository(items = sampleItems),
+    startOnLibrary: Boolean = true,
 ): AppViewModel {
     val appDispatchers = AppDispatchers(
         io = Dispatchers.Unconfined,
@@ -475,7 +476,12 @@ internal fun createViewModel(
             readerSessionStore = readerSessionStore,
         ),
         libraryAutoRefreshCoordinator = AppLibraryAutoRefreshCoordinator(sourceSyncTimes),
-    )
+    ).also { viewModel ->
+        // The app starts on Home; most of these tests are about the library, as if its tab had been tapped.
+        if (startOnLibrary && viewModel.uiState.topLevel == TopLevelDestination.Home) {
+            viewModel.onTopLevelSelected(TopLevelDestination.Library)
+        }
+    }
 }
 
 // Clears the ViewModel the way its owner does on destroy, cancelling viewModelScope. Call it before
