@@ -35,6 +35,17 @@ class FeatureMaterialImportRuleTest {
     )
 
 
+    /**
+     * Files let through for now, with what they still import: the Home, Notes and Journal screens shipped in
+     * 1.4.0 with their own sheets, and move onto the kit's next. This list may only shrink.
+     */
+    private val allowedForNow: Map<String, Set<String>> = mapOf(
+        "feature/home/src/main/java/com/example/unifiedreader/feature/home/HomeScreen.kt" to
+            setOf("androidx.compose.material3.ModalBottomSheet"),
+        "feature/home/src/main/java/com/example/unifiedreader/feature/home/KatanaParts.kt" to
+            setOf("androidx.compose.material3.ModalBottomSheet"),
+    )
+
     private val forbiddenImports: Set<String> =
         forbiddenMaterialSymbols.map { "androidx.compose.material3.$it" }.toSet() +
             setOf("androidx.compose.ui.window.Dialog", "androidx.compose.material3.*")
@@ -58,7 +69,10 @@ class FeatureMaterialImportRuleTest {
             .filter { it.isDirectory }
             .flatMap { sourceRoot -> sourceRoot.walkTopDown().filter { it.isFile && it.extension == "kt" } }
             .flatMap { file ->
-                (forbiddenImportsIn(file) + forbiddenReferencesIn(file)).map { "${file.relativeTo(root)}: $it" }
+                val path = file.relativeTo(root).invariantSeparatorsPath
+                (forbiddenImportsIn(file) + forbiddenReferencesIn(file))
+                    .filterNot { it in allowedForNow[path].orEmpty() }
+                    .map { "$path: $it" }
             }
             .sorted()
 
