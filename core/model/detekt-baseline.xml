@@ -64,6 +64,7 @@
     <ID>ReturnCount:JournalReadingPace.kt$fun JournalSnapshot.readingTimeLeftMillis( itemId: String, fraction: Float, ): Long?</ID>
     <ID>ReturnCount:LibraryFilters.kt$fun applyLibrarySearch( items: List&lt;ReadableItem&gt;, query: String, tieBreaker: Comparator&lt;ReadableItem&gt;? = null, preserveInputOrder: Boolean = false, ): List&lt;ReadableItem&gt;</ID>
     <ID>ReturnCount:LibraryFilters.kt$private fun String.containsWordPrefixSequence( tokens: List&lt;String&gt;, ): Boolean</ID>
+    <ID>ReturnCount:LibraryFilters.kt$private fun String.tokensStartWordsAt(start: Int, tokens: List&lt;String&gt;): Boolean</ID>
     <ID>ReturnCount:LibrarySearchMatches.kt$fun librarySearchSnippet(item: ReadableItem, query: String): LibrarySearchSnippet?</ID>
     <ID>ReturnCount:LibraryTagKinds.kt$fun libraryEraSlot(tag: String): LibraryEraSlot?</ID>
     <ID>ReturnCount:ListRules.kt$fun decodeListRules(text: String?): ListRules?</ID>
@@ -72,6 +73,7 @@
     <ID>TooManyFunctions:DomainModels.kt$com.example.unifiedreader.core.model.DomainModels.kt</ID>
     <ID>TooManyFunctions:JournalModels.kt$JournalRepository : JournalEventRecorder</ID>
     <ID>TooManyFunctions:LibraryFilters.kt$com.example.unifiedreader.core.model.LibraryFilters.kt</ID>
+    <ID>TooManyFunctions:LibrarySearchMatches.kt$com.example.unifiedreader.core.model.LibrarySearchMatches.kt</ID>
     <ID>TooManyFunctions:ListRules.kt$com.example.unifiedreader.core.model.ListRules.kt</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -1,0 +1,518 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:HomeWidgets.kt$forward &amp;&amp; !state.canScrollForward || !forward &amp;&amp; !state.canScrollBackward</ID>
+    <ID>ComplexCondition:NotesLogic.kt$value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }</ID>
+    <ID>CyclomaticComplexMethod:HomeCards.kt$@Composable internal fun PieCard(library: HomeLibrary, countKey: String, onLibrary: () -&gt; Unit, paired: Boolean, libraryPath: String = "")</ID>
+    <ID>CyclomaticComplexMethod:HomeDashboardParser.kt$HomeDashboardParser$fun parse(text: String): HomeDashboard</ID>
+    <ID>CyclomaticComplexMethod:HomeDayCards.kt$@Composable internal fun BookDaysStrip(days: List&lt;HomeBookDay&gt;, figures: BookDaysFigures, today: String, onDay: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:HomeFigures.kt$internal fun HomeDashboard.figures(period: HomePeriod): PeriodFigures</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable private fun HomeBody( model: HomeUiModel, period: HomePeriod, onPeriod: (HomePeriod) -&gt; Unit, countKey: String, webBook: String?, onWebBook: (String) -&gt; Unit, openWeb: (String?) -&gt; Unit, onBook: (HomeBookRef) -&gt; Unit, onLayoutSheet: () -&gt; Unit, onDevices: () -&gt; Unit, actions: HomeActions, )</ID>
+    <ID>CyclomaticComplexMethod:HomeTheme.kt$fun homePalette(colour: HomeColour, dark: Boolean): HomePalette</ID>
+    <ID>CyclomaticComplexMethod:HomeWidgets.kt$internal fun Modifier.wheelScrollsSideways(state: ScrollableState): Modifier</ID>
+    <ID>CyclomaticComplexMethod:HomeWordWeb.kt$@Composable internal fun WordWebPage( books: List&lt;HomeWordBook&gt;, current: String?, onPick: (String) -&gt; Unit, onBack: () -&gt; Unit, actions: HomeActions, initialWord: String? = null, )</ID>
+    <ID>CyclomaticComplexMethod:HomeWordWeb.kt$private fun DrawScope.drawWeb(webs: List&lt;Dandelion&gt;, cam: WebCamera, selected: String?, grow: Float, p: HomePalette, measurer: TextMeasurer, style: TextStyle)</ID>
+    <ID>CyclomaticComplexMethod:JournalLogic.kt$JournalExports$fun days(journal: DeskJournal, cards: List&lt;NoteCard&gt;, kinds: List&lt;NoteKind&gt;, zone: ZoneId = ZoneId.systemDefault()): List&lt;ExportFile&gt;</ID>
+    <ID>CyclomaticComplexMethod:JournalScreen.kt$@Composable fun JournalScreen( model: JournalUiModel, actions: JournalActions, homeActions: HomeActions, modifier: Modifier = Modifier, dark: Boolean = isSystemInDarkTheme(), showBottomBar: Boolean = true, cover: HomeCover? = null, // The app's older journal (every sitting, written entries, finished lists), kept one tap away under Books. onOlderJournal: (() -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:KatanaFirstRun.kt$@Composable fun KatanaFirstRun( status: FirstRunStatus, actions: FirstRunActions, modifier: Modifier = Modifier, dark: Boolean = isSystemInDarkTheme(), colour: HomeColour = HomeColour.Lime, )</ID>
+    <ID>CyclomaticComplexMethod:NotesLogic.kt$private fun ReaderHighlight.toCard(deskBook: String?, desk: DeskNote?): NoteCard</ID>
+    <ID>CyclomaticComplexMethod:NotesScreen.kt$@Composable fun NotesScreen( model: NotesUiModel, actions: NotesActions, modifier: Modifier = Modifier, dark: Boolean = isSystemInDarkTheme(), showBottomBar: Boolean = true, cover: HomeCover? = null, openAt: NotesOpenAt? = null, )</ID>
+    <ID>CyclomaticComplexMethod:NotesScreen.kt$@Composable private fun PeekPage(card: NoteCard, peek: NotePeek?, asked: Boolean, k: Color)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$val (word, meaning, chapter, state) = row.split("|")</ID>
+    <ID>LambdaParameterEventTrailing:KatanaFirstRun.kt$onClick</ID>
+    <ID>LongMethod:HomeCards.kt$@Composable internal fun PieCard(library: HomeLibrary, countKey: String, onLibrary: () -&gt; Unit, paired: Boolean, libraryPath: String = "")</ID>
+    <ID>LongMethod:HomeDashboardParser.kt$HomeDashboardParser$fun parse(text: String): HomeDashboard</ID>
+    <ID>LongMethod:HomeDayCards.kt$@Composable internal fun BookDaysStrip(days: List&lt;HomeBookDay&gt;, figures: BookDaysFigures, today: String, onDay: () -&gt; Unit)</ID>
+    <ID>LongMethod:HomeScreen.kt$@Composable fun HomeScreen( model: HomeUiModel, actions: HomeActions, modifier: Modifier = Modifier, dark: Boolean = isSystemInDarkTheme(), showBottomBar: Boolean = true, cover: HomeCover? = null, )</ID>
+    <ID>LongMethod:HomeScreen.kt$@Composable private fun HomeBody( model: HomeUiModel, period: HomePeriod, onPeriod: (HomePeriod) -&gt; Unit, countKey: String, webBook: String?, onWebBook: (String) -&gt; Unit, openWeb: (String?) -&gt; Unit, onBook: (HomeBookRef) -&gt; Unit, onLayoutSheet: () -&gt; Unit, onDevices: () -&gt; Unit, actions: HomeActions, )</ID>
+    <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun LayoutSheet(model: HomeUiModel, actions: HomeActions, onDismiss: () -&gt; Unit)</ID>
+    <ID>LongMethod:HomeWordWeb.kt$@Composable internal fun WordWebPage( books: List&lt;HomeWordBook&gt;, current: String?, onPick: (String) -&gt; Unit, onBack: () -&gt; Unit, actions: HomeActions, initialWord: String? = null, )</ID>
+    <ID>LongMethod:JournalScreen.kt$@Composable fun JournalScreen( model: JournalUiModel, actions: JournalActions, homeActions: HomeActions, modifier: Modifier = Modifier, dark: Boolean = isSystemInDarkTheme(), showBottomBar: Boolean = true, cover: HomeCover? = null, // The app's older journal (every sitting, written entries, finished lists), kept one tap away under Books. onOlderJournal: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:JournalScreen.kt$@Composable fun KatanaOlderJournalTheme(colour: HomeColour, dark: Boolean, content: @Composable () -&gt; Unit)</ID>
+    <ID>LongMethod:JournalScreen.kt$@OptIn(ExperimentalLayoutApi::class) @Composable private fun DayCard( day: JournalDay, today: String, cards: List&lt;NoteCard&gt;, kinds: List&lt;NoteKind&gt;, states: Map&lt;String, HomeWordState&gt;, refOf: (String, String) -&gt; HomeBookRef, onBook: (HomeBookRef) -&gt; Unit, onWord: (JournalWord) -&gt; Unit, onCard: (NoteCard) -&gt; Unit, )</ID>
+    <ID>LongMethod:JournalScreen.kt$@OptIn(ExperimentalLayoutApi::class) @Composable private fun KeptStatsCard(cards: List&lt;NoteCard&gt;, kinds: List&lt;NoteKind&gt;, wordBooks: List&lt;HomeWordBook&gt;, onKind: (String?) -&gt; Unit, onWord: (JournalWord) -&gt; Unit)</ID>
+    <ID>LongMethod:KatanaFirstRun.kt$@Composable fun KatanaFirstRun( status: FirstRunStatus, actions: FirstRunActions, modifier: Modifier = Modifier, dark: Boolean = isSystemInDarkTheme(), colour: HomeColour = HomeColour.Lime, )</ID>
+    <ID>LongMethod:LocalHomeDashboard.kt$LocalHomeDashboard$fun from( sessions: List&lt;JournalReadingSession&gt;, goalMinutes: Int, nowEpochMillis: Long, zone: ZoneId = ZoneId.systemDefault(), authorOf: (String) -&gt; String = { "" }, library: HomeLibrary = HomeLibrary(), kept: HomeKept = HomeKept(), ): HomeDashboard</ID>
+    <ID>LongMethod:NotesScreen.kt$@Composable fun NotesScreen( model: NotesUiModel, actions: NotesActions, modifier: Modifier = Modifier, dark: Boolean = isSystemInDarkTheme(), showBottomBar: Boolean = true, cover: HomeCover? = null, openAt: NotesOpenAt? = null, )</ID>
+    <ID>LongMethod:NotesScreen.kt$@Composable private fun PeekPage(card: NoteCard, peek: NotePeek?, asked: Boolean, k: Color)</ID>
+    <ID>LongMethod:NotesScreen.kt$@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class) @Composable internal fun NoteCardView( card: NoteCard, kinds: List&lt;NoteKind&gt;, showBook: Boolean, onPeek: (NoteCard) -&gt; Unit, onEdit: (NoteCard) -&gt; Unit, onOpen: (NoteCard) -&gt; Unit, onTag: (String) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeScreenShotTest.kt$HomeScreenShotTest.Companion.Book$(val id: String, val title: String, val author: String, val format: String, val percent: Int, val phone: Boolean?, val opened: String?, val size: String)</ID>
+    <ID>LongParameterList:HomeWordWeb.kt$(book: HomeWordBook, cx: Float, cy: Float, coverWidth: Float, radius: Float, f: Float, label: Boolean, labelEvery: Int = 1)</ID>
+    <ID>LongParameterList:HomeWordWeb.kt$(webs: List&lt;Dandelion&gt;, cam: WebCamera, selected: String?, grow: Float, p: HomePalette, measurer: TextMeasurer, style: TextStyle)</ID>
+    <ID>LongParameterList:JournalLogic.kt$LocalJournal$( sessions: List&lt;JournalReadingSession&gt;, cards: List&lt;NoteCard&gt;, words: List&lt;JournalWordIn&gt;, period: JournalPeriod, nowEpochMillis: Long, days: Int = JOURNAL_DAYS, zone: ZoneId = ZoneId.systemDefault(), )</ID>
+    <ID>LongParameterList:LocalHomeDashboard.kt$LocalHomeDashboard$( sessions: List&lt;JournalReadingSession&gt;, goalMinutes: Int, nowEpochMillis: Long, zone: ZoneId = ZoneId.systemDefault(), authorOf: (String) -&gt; String = { "" }, library: HomeLibrary = HomeLibrary(), kept: HomeKept = HomeKept(), )</ID>
+    <ID>LongParameterList:LocalHomeDashboardTest.kt$LocalHomeDashboardTest$( id: String, itemId: String, title: String, start: String, minutes: Int, from: Double, to: Double, fromPage: Int? = null, toPage: Int? = null, )</ID>
+    <ID>LongParameterList:NotesLogicTest.kt$NotesLogicTest$( id: String, text: String, note: String? = null, kind: String = NoteKinds.defaultFor(note), updated: Long = 1_000L, remoteId: String? = null, waiting: Boolean = false, progression: Double = 0.2, chapter: String? = "ch. III", book: AnnotatedBook = prince, )</ID>
+    <ID>LongParameterList:NotesLogicTest.kt$NotesLogicTest$(id: Long, uuid: String, bookId: String = "40", note: String = "", kind: String = "hl", updated: Long = 1_000L, text: String = "passage")</ID>
+    <ID>LongParameterList:NotesLogicTest.kt$NotesLogicTest$(id: String, item: String, title: String, start: String, minutes: Int, fromPage: Int, toPage: Int, toPercent: Double)</ID>
+    <ID>LongParameterList:NotesScreen.kt$( view: NotesView, shown: List&lt;NoteCard&gt;, book: NotesBook?, kinds: List&lt;NoteKind&gt;, query: String, kind: String, clear: () -&gt; Unit, onTag: (String) -&gt; Unit, onPeek: (NoteCard) -&gt; Unit, onEdit: (NoteCard) -&gt; Unit, onOpen: (NoteCard) -&gt; Unit, )</ID>
+    <ID>LongParameterList:PebbleGeometry.kt$(prev: PebblePoint, at: PebblePoint, next: PebblePoint, r0: Double, li: Double, lo: Double)</ID>
+    <ID>LoopWithTooManyJumpStatements:HomeWidgets.kt$while</ID>
+    <ID>MagicNumber:HomeCards.kt$12</ID>
+    <ID>MagicNumber:HomeCards.kt$120f</ID>
+    <ID>MagicNumber:HomeCards.kt$1440</ID>
+    <ID>MagicNumber:HomeCards.kt$24</ID>
+    <ID>MagicNumber:HomeCards.kt$360</ID>
+    <ID>MagicNumber:HomeCards.kt$6</ID>
+    <ID>MagicNumber:HomeCards.kt$60</ID>
+    <ID>MagicNumber:HomeCards.kt$60_000f</ID>
+    <ID>MagicNumber:HomeCards.kt$60f</ID>
+    <ID>MagicNumber:HomeDashboardParser.kt$HomeDashboardParser$100.0</ID>
+    <ID>MagicNumber:HomeDashboardParser.kt$HomeDashboardParser$3</ID>
+    <ID>MagicNumber:HomeDashboardParser.kt$HomeDashboardParser$4</ID>
+    <ID>MagicNumber:HomeDayCards.kt$24</ID>
+    <ID>MagicNumber:HomeDayCards.kt$6</ID>
+    <ID>MagicNumber:HomeFigures.kt$100</ID>
+    <ID>MagicNumber:HomeFigures.kt$12</ID>
+    <ID>MagicNumber:HomeFigures.kt$4</ID>
+    <ID>MagicNumber:HomeFormat.kt$0.5</ID>
+    <ID>MagicNumber:HomeFormat.kt$100</ID>
+    <ID>MagicNumber:HomeTheme.kt$0.05f</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF0C0C0E</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF111111</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF111113</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF13894A</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF14A7B3</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF151517</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF1D1D20</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF26262A</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF2A2A2E</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF2B2A2E</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF3FC27A</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF48474C</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF59DDE6</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF626166</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF6AA214</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF6E6C69</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF6F6C67</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF8D8A85</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFF9A9894</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFA9A6A0</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFC8F26A</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFD3D0CA</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFE3E1DC</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFE8E6E2</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFECEBE7</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFEFEEEB</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFF07A12</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFF3F1ED</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFF5F4F1</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFFF9A3C</ID>
+    <ID>MagicNumber:HomeTheme.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFF14A7B3</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFF59DDE6</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFF7A2A0C</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFF7B5CE0</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFFB79CFF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFFD9620F</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFFE8620C</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFFEA6A1F</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFFFF8A3D</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ember$0xFFFFBD6B</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFF17561A</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFF2F8F2A</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFF3D6BFF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFF7CB518</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFF7FD35A</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFFC8F26A</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFFF07A12</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFFFF7AB8</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Lime$0xFFFF9A3C</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFF111113</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFF1B1B1E</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFF3A3A40</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFF6F6C67</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFF77777D</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFF8D8A85</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFF9A9792</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFFBDBAB4</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Mono$0xFFF3F1ED</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFF13307A</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFF1F78D1</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFF2563EB</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFF2B7FE0</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFF4FA3FF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFF6AA214</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFF6FB4FF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFF7CC4FF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFFC8F26A</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFFF07A12</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Ocean$0xFFFF9A3C</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFF6D5CE8</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFF7A1440</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFF8B7BFF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFFD63A7D</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFFE0457F</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFFE8860C</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFFFF6F91</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFFFF9CC8</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Rose$0xFFFFB347</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFF2E1A78</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFF6D43E0</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFF7048E8</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFF7B5CE0</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFFA385FF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFFC3ADFF</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFFC99A00</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFFF07A12</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFFFF9A3C</ID>
+    <ID>MagicNumber:HomeTheme.kt$HomeColour.Violet$0xFFFFD84D</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.001f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.16f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.24f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.25f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.26f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.28f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.31f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.5</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.55f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.5f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.72f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.74f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.86f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$0.8f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$1.2f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$12</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$16</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$2.5f</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$3</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$4</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$5</ID>
+    <ID>MagicNumber:HomeWordWeb.kt$6</ID>
+    <ID>MagicNumber:JournalLogic.kt$JournalExports$1000L</ID>
+    <ID>MagicNumber:JournalLogic.kt$JournalExports$60L</ID>
+    <ID>MagicNumber:KatanaNotesParser.kt$KatanaNotesParser$100.0</ID>
+    <ID>MagicNumber:KatanaNotesParser.kt$KatanaNotesParser$3</ID>
+    <ID>MagicNumber:KatanaParts.kt$0xFFB79CFF</ID>
+    <ID>MagicNumber:NotesScreen.kt$3</ID>
+    <ID>MagicNumber:PebbleGeometry.kt$0.25</ID>
+    <ID>MagicNumber:PebbleGeometry.kt$0.5</ID>
+    <ID>MagicNumber:PebbleGeometry.kt$16</ID>
+    <ID>MagicNumber:PebbleGeometry.kt$1e-12</ID>
+    <ID>MagicNumber:PebbleGeometry.kt$1e-9</ID>
+    <ID>MagicNumber:PebbleGeometry.kt$3</ID>
+    <ID>MagicNumber:PebbleGeometry.kt$4</ID>
+    <ID>MagicNumber:PebblePie.kt$PebblePie$3</ID>
+    <ID>MatchingDeclarationName:KatanaParts.kt$KatanaTab</ID>
+    <ID>MaxLineLength:HomeCards.kt$"Open Katana Desk on your PC, on the same Wi-Fi or on Tailscale, then try again. Your figures stay on this device once they've come."</ID>
+    <ID>MaxLineLength:HomeCards.kt$Box</ID>
+    <ID>MaxLineLength:HomeCards.kt$Column</ID>
+    <ID>MaxLineLength:HomeCards.kt$CountUpText(fraction * 100, "$countKey/goal", sansStyle(28.sp, FontWeight.Bold, Color.White), Modifier.padding(top = 6.dp, bottom = 2.dp)) { "${it.roundToInt()}%" }</ID>
+    <ID>MaxLineLength:HomeCards.kt$CountUpText(library.books.toDouble(), "$countKey/books", sansStyle(34.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp)) { formatCount(it) }</ID>
+    <ID>MaxLineLength:HomeCards.kt$HomeCoverBox(ref, Modifier.width(if (big) 104.dp else 78.dp).clickable(onClickLabel = "About ${book.title}") { onDetails(ref) }, corner = 10.dp, shadow = 10.dp)</ID>
+    <ID>MaxLineLength:HomeCards.kt$PebbleCanvas(layout, picked, onPick = { picked = if (picked == it) -1 else it }, modifier = Modifier.width(pie).aspectRatio(1f).padding(top = 6.dp))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text("$left · last on ${if (isPcDevice(book.lastDevice)) "PC" else "phone"}", style = sansStyle(12.sp, color = p.mute), maxLines = 1)</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text("${clockTime(s.startEpochMillis)}–${clockTime(s.endEpochMillis)}", style = monoStyle(12.sp), modifier = Modifier.width(92.dp))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text("${formatSeconds(figures.seconds)} ${period.words} · ${streak.days}-day streak", style = sansStyle(12.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text("${percentOf(book.fraction)}%", style = monoStyle(30.sp, FontWeight.SemiBold, p.accent), modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text("Nothing read ${words.removePrefix("the ")} yet. The books you read most land here.", style = sansStyle(13.sp, color = p.mute))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(book.author.ifBlank { book.format.uppercase() }, style = sansStyle(11.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(book.title, style = sansStyle(13.sp, FontWeight.SemiBold).copy(lineHeight = 16.sp), maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(formatBytes(library.bytes), style = sansStyle(34.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp), maxLines = 1)</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(if (i % 2 == 0) l.substringBefore(' ') + l.substringAfter(' ').take(1) else "", style = monoStyle(9.5.sp, color = p.mute), modifier = Modifier.weight(1f), maxLines = 1)</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(if (read &lt; goalMinutes) "${goalMinutes - read} min to today's goal" else "Goal met today", style = sansStyle(14.5.sp, FontWeight.Bold))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(if (streak.best &gt; 0) "best ${streak.best}" else "read today to start one", style = sansStyle(12.sp, color = p.mute), maxLines = 1)</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(if (streak.days == 1) " day" else " days", style = sansStyle(12.sp, FontWeight.Medium, p.mute), modifier = Modifier.padding(bottom = 5.dp))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(note ?: " ", style = sansStyle(12.sp, color = if (noteUp &amp;&amp; note?.startsWith("+") == true) p.up else p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(note, style = sansStyle(12.sp, color = if (note.startsWith("+")) p.up else p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(shortFolders(libraryPath), style = sansStyle(12.sp, color = p.mute), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(title, style = sansStyle(13.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:HomeCards.kt$Text(title, style = sansStyle(26.sp, FontWeight.ExtraBold).copy(letterSpacing = (-0.5).sp), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeCards.kt$data.slots.forEach { v -&gt; Box(Modifier.weight(1f).aspectRatio(0.8f).clip(RoundedCornerShape(5.dp)).background(tone(v, slotMost))) }</ID>
+    <ID>MaxLineLength:HomeCards.kt$detail?.let { if (byBooks) "${it.detail} · ${formatShare(it.share)} of your books" else "${it.detail} · ${formatShare(it.share)} of the space · ${formatBytes(it.bytes)}" } ?: "Tap a piece for what's in it."</ID>
+    <ID>MaxLineLength:HomeCards.kt$drawArc(p.accent, -90f, 360f * fraction, false, topLeft = Offset(inset, inset), size = Size(size.width - sw, size.height - sw), style = Stroke(sw, cap = StrokeCap.Round))</ID>
+    <ID>MaxLineLength:HomeCards.kt$drawArc(p.faint, 0f, 360f, false, topLeft = Offset(inset, inset), size = Size(size.width - sw, size.height - sw), style = Stroke(sw))</ID>
+    <ID>MaxLineLength:HomeCards.kt$drawRoundRect(color, topLeft = Offset(i * (cw + gap), size.height - (r + 1) * ch - r * gap), size = Size(cw, ch), cornerRadius = CornerRadius(2.dp.toPx()))</ID>
+    <ID>MaxLineLength:HomeCards.kt$drawRoundRect(if (s.onPc) p.pc else p.phone, topLeft = Offset(x, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(2.dp.toPx()))</ID>
+    <ID>MaxLineLength:HomeCards.kt$if (!checking) Text("Try again", style = sansStyle(12.5.sp, FontWeight.SemiBold), modifier = Modifier.clip(CircleShape).clickable(onClick = onRetry).padding(6.dp))</ID>
+    <ID>MaxLineLength:HomeCards.kt$if (big &amp;&amp; book.author.isNotBlank()) Text(book.author, style = sansStyle(12.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeCards.kt$if (older) "Your Katana Desk sends no Home figures yet. Update it on your PC; until then these are this device's own." else "These are this device's own figures. Pair with Katana Desk to add your PC's books and reading."</ID>
+    <ID>MaxLineLength:HomeCards.kt$if (paired) "No books on your PC yet. Add a folder in Katana Desk and its kinds show here." else "Pair with Katana Desk to see what fills your PC's books."</ID>
+    <ID>MaxLineLength:HomeCards.kt$if (sub.isNotEmpty()) Text(sub, style = sansStyle(11.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeCards.kt$if (unit.isNotEmpty()) Text(" $unit", style = sansStyle(12.sp, FontWeight.Medium, p.mute), modifier = Modifier.padding(bottom = 4.dp))</ID>
+    <ID>MaxLineLength:HomeCards.kt$internal</ID>
+    <ID>MaxLineLength:HomeCards.kt$lastSeven.forEach { on -&gt; Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(4.dp)).background(if (on) p.accent else p.faint)) }</ID>
+    <ID>MaxLineLength:HomeCards.kt$listOf(most, most / 2, 0L).forEach { Text(if (it == 0L) "0" else formatSeconds(it), style = monoStyle(10.sp, color = p.mute), maxLines = 1) }</ID>
+    <ID>MaxLineLength:HomeCards.kt$modifier</ID>
+    <ID>MaxLineLength:HomeCards.kt$modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(p.panel).border(1.dp, p.line, RoundedCornerShape(10.dp)).padding(2.dp)</ID>
+    <ID>MaxLineLength:HomeCards.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.panel2).padding(horizontal = 12.dp, vertical = 8.dp)</ID>
+    <ID>MaxLineLength:HomeCards.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.panel2).clickable { onBook(ref) }.padding(12.dp)</ID>
+    <ID>MaxLineLength:HomeCards.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onBook(ref) }.padding(horizontal = 6.dp, vertical = 7.dp)</ID>
+    <ID>MaxLineLength:HomeCards.kt$style = sansStyle(if (big) 22.sp else 19.sp, if (big) FontWeight.ExtraBold else FontWeight.Bold).copy(lineHeight = (if (big) 22 else 19).sp * 1.1f)</ID>
+    <ID>MaxLineLength:HomeCards.kt$val latest = sittings.maxOfOrNull { s -&gt; minutesFromSix(s.startEpochMillis, zone) + (s.endEpochMillis - s.startEpochMillis).coerceAtLeast(0L) / 60_000f } ?: 0f</ID>
+    <ID>MaxLineLength:HomeCards.kt$val slices = remember(library.formats, library.kinds, byBooks) { if (byBooks) PebblePie.kindSlices(library.kinds) else PebblePie.slices(library.formats) }</ID>
+    <ID>MaxLineLength:HomeCards.kt$val sub = listOfNotNull(ref.author.takeIf(String::isNotBlank), "${percentOf(ref.fraction)}% read".takeIf { ref.fraction &gt; 0 }).joinToString(" · ")</ID>
+    <ID>MaxLineLength:HomeDashboardParser.kt$HomeDashboardParser$HomePeriods(month = (periods["month"] as? JsonObject)?.let(::period), year = (periods["year"] as? JsonObject)?.let(::period))</ID>
+    <ID>MaxLineLength:HomeDashboardParser.kt$HomeDashboardParser$is JsonArray</ID>
+    <ID>MaxLineLength:HomeDashboardParser.kt$HomeDashboardParser$private</ID>
+    <ID>MaxLineLength:HomeDashboardParserTest.kt$HomeDashboardParserTest$assertEquals(HomePeriodStats(seconds = 63000, pages = 5630, finished = 7, change = "+11%", topBooks = listOf(HomeTopBook("25777", "Clover v01", 22800))), month)</ID>
+    <ID>MaxLineLength:HomeDashboardParserTest.kt$HomeDashboardParserTest.Companion$else -&gt; "[\"$d\", 0, 0, 0, ${if (d &lt; "2026-11-25") "null" else if (d &lt; "2026-11-29") "0.03" else if (d &lt; "2026-12-05") "0.05" else "0.09"}]"</ID>
+    <ID>MaxLineLength:HomeDashboardParserTest.kt$HomeDashboardParserTest.Companion$private fun days(from: String, count: Int): List&lt;String&gt;</ID>
+    <ID>MaxLineLength:HomeDayCards.kt$.</ID>
+    <ID>MaxLineLength:HomeDayCards.kt$Text("$it%", style = monoStyle(10.5.sp, FontWeight.SemiBold, p.mute), modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp))</ID>
+    <ID>MaxLineLength:HomeDayCards.kt$Text(book.author.ifBlank { book.format.uppercase() }, style = sansStyle(11.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeDayCards.kt$if (several) "Nothing read these days. Each sitting shows here as a bar, PC and phone in their own colour." else "Nothing read yet today. Each sitting shows here as a bar, PC and phone in their own colour."</ID>
+    <ID>MaxLineLength:HomeDayCards.kt$internal</ID>
+    <ID>MaxLineLength:HomeDayCards.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onBook(ref) }.padding(horizontal = 6.dp, vertical = 7.dp)</ID>
+    <ID>MaxLineLength:HomeFigures.kt$DotChart$val unitLabel: String get() = if (unitSeconds &gt;= HOUR) "1 square = ${unitSeconds / HOUR} h" else "1 square = ${unitSeconds / MINUTE} min"</ID>
+    <ID>MaxLineLength:HomeFigures.kt$DotColumn(month.getDisplayName(TextStyle.NARROW, Locale.US), seconds, 0L, i + 1 &gt; today.monthValue, month.getDisplayName(TextStyle.FULL, Locale.US))</ID>
+    <ID>MaxLineLength:HomeFigures.kt$val seconds = stats?.seconds ?: recentDays.takeIf { it.isNotEmpty() }?.sumOf(HomeRecentDay::seconds) ?: window(0, MONTH_DAYS - 1)</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(p.panel2), contentAlignment = Alignment.Center) { HomeIcon(icon, p.ink, Modifier.size(16.dp)) }</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$CountUpText(percent.toDouble(), "$countKey/today", sansStyle(if ("$percent%".length &gt; 3) 23.sp else 28.sp, FontWeight.Bold, Color.White).copy(lineHeight = 30.sp)) { "${it.roundToInt()}%" }</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$CountUpText(seconds.toDouble(), countKey, monoStyle(22.sp, FontWeight.SemiBold), Modifier.padding(top = 6.dp)) { formatSeconds(it.toLong()) }</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$CountUpText(streak.days.toDouble(), "$countKey/streak", monoStyle(28.sp, FontWeight.SemiBold).copy(lineHeight = 30.sp)) { formatCount(it) }</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$DeviceRow</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$GoalRing(fraction, if (read &lt; 60) "${read}m" else "${read / 60}h${(read % 60).toString().padStart(2, '0')}", "$read of $goalMinutes minutes today")</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$Row</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$Text("$read of $goalMinutes min", style = sansStyle(12.sp, color = Color.White.copy(alpha = 0.85f)), maxLines = 1, modifier = Modifier.padding(top = 6.dp))</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$Text(bookWord(finished.toLong()), style = sansStyle(12.sp, color = p.mute), maxLines = 1, modifier = Modifier.padding(top = 3.dp))</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$Text(if (left &gt; 0) "$left min to go" else "goal met", style = sansStyle(12.sp, color = Color.White.copy(alpha = 0.85f)), maxLines = 1, modifier = Modifier.padding(top = 3.dp))</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$Text(if (streak.best &gt; 0) "best ${streak.best}" else "read today to start one", style = sansStyle(12.sp, color = p.mute), maxLines = 1, modifier = Modifier.padding(top = 6.dp))</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$Text(if (streak.days == 1) "day" else "days", style = sansStyle(12.sp, color = p.mute), maxLines = 1, modifier = Modifier.padding(top = 3.dp))</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$Text(note.ifEmpty { " " }, style = sansStyle(12.sp, color = if (note.startsWith("+")) p.up else p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$cell.read -&gt; Modifier.clip(shape).background(p.accent.copy(alpha = if (cell.inStreak) 1f else 0.45f))</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$contentDescription = "$finished ${bookWord(finished.toLong())} finished" + if (almost &gt; 0) ", $almost almost there" else ""</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$if (sweep &gt; 0f) drawArc(Color.White, -90f, sweep, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))</ID>
+    <ID>MaxLineLength:HomePhoneCards.kt$val points = values.mapIndexed { i, v -&gt; Offset(i * step, size.height - 3.dp.toPx() - (v.toFloat() / most) * (size.height - 7.dp.toPx())) }</ID>
+    <ID>MaxLineLength:HomeScreen.kt$((d.recentlyAdded.map { it.ref().copy(size = it.size) } + (d.upNext + d.almostDone + d.recent + d.reading).map(HomeBook::ref)) + listOfNotNull(d.continueBook?.ref()))</ID>
+    <ID>MaxLineLength:HomeScreen.kt$Box</ID>
+    <ID>MaxLineLength:HomeScreen.kt$ContinueCard(d.continueBook, big = false, model = model, onOpen = actions::openBook, onDetails = onBook, onLibrary = actions::openLibrary)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$FinishedCard(figures.finished, figures.finishedWords, d.almostDone.size, "$countKey/finished", Modifier.weight(1f).fillMaxHeight())</ID>
+    <ID>MaxLineLength:HomeScreen.kt$HomeHeader(title, subtitle, model.layout, model.initial, onLayoutSheet, onDevices, dark = LocalHomePalette.current.dark, onTheme = actions::toggleTheme)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$Text(book.title, style = sansStyle(19.sp, FontWeight.ExtraBold).copy(lineHeight = 21.sp), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 4.dp))</ID>
+    <ID>MaxLineLength:HomeScreen.kt$Text(colour.title, style = sansStyle(10.5.sp, color = if (on) p.ink else p.mute), modifier = Modifier.padding(top = 5.dp))</ID>
+    <ID>MaxLineLength:HomeScreen.kt$TimeCard("Time · ${period.words}", figures.seconds, figures.change, spark, "$countKey/time", Modifier.weight(1f).fillMaxHeight())</ID>
+    <ID>MaxLineLength:HomeScreen.kt$dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 12.dp).size(38.dp, 4.dp).clip(RoundedCornerShape(4.dp)).background(p.line)) }</ID>
+    <ID>MaxLineLength:HomeScreen.kt$head("Your books", if (fromPhone) "${d.reading.size} on the go on this device" else "${formatCount(books)} on your PC · ${d.reading.size} on the go")</ID>
+    <ID>MaxLineLength:HomeScreen.kt$head("Your reading", "${period.words.replaceFirstChar(Char::uppercase)} · " + if (fromPhone) "on this device" else "PC and phone together")</ID>
+    <ID>MaxLineLength:HomeScreen.kt$head(greeting(model.nowEpochMillis), if (fromPhone) "Reading on this device" else "${formatCount(books)} books on your PC" + if (stale == null) " · in step" else "")</ID>
+    <ID>MaxLineLength:HomeScreen.kt$head(greeting(model.nowEpochMillis), if (source == HomeSource.Loading) "Asking Katana Desk" else "Your reading, PC and phone together")</ID>
+    <ID>MaxLineLength:HomeScreen.kt$if (book.author.isNotBlank()) Text(book.author, style = sansStyle(12.5.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 16.dp)</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$"2026-11-30" to listOf(Triple("07:50", "08:05", ZARA to false), Triple("13:00", "13:20", HOTEL to true), Triple("22:10", "23:05", CLOVER to true))</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$"2026-12-05" to listOf(Triple("07:49", "07:58", PRINCE to false), Triple("12:40", "12:47", CLOVER to true), Triple("17:20", "17:29", KEATON to false))</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$"orderly|a soldier who looks after an officer|A Study in Scarlet 1|ed"</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$/** Where the pictures go (KATANA_HOME_SHOTS, else the module's build folder) and a folder of `&lt;bookId&gt;.jpg` covers (KATANA_HOME_COVERS). */</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$COVERS.takeIf(String::isNotEmpty)?.let { File(it, "${book.bookId}.jpg") }?.takeIf(File::isFile)?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() }</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$HomeRecentDay(date, thisWeek.pcSeconds, thisWeek.deviceSeconds, pages, WEEK_SITTINGS.firstOrNull { it.date == date }?.sittings?.size ?: 2)</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$else -&gt; HomeBookDay(date, 0, 0, 0, if (date &lt; "2026-11-25") 0.02 else if (date &lt; "2026-11-29") 0.03 else if (date &lt; "2026-12-04") 0.06 else 0.08)</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$hours = listOf(0L, 1_200, 0, 0, 0, 0, 0, 3_300, 3_000, 0, 1_500, 0, 1_200, 1_200, 0, 0, 0, 540, 600, 4_200, 4_200, 3_300, 2_700, 2_400)</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$month = HomePeriodStats(105_000, 5_630, 7, "+11%", listOf(top(CLOVER, 380), top(BOICHI2, 302), top(PRINCE, 255), top(KEATON, 220), top(ZARA, 125)))</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$todayDetail = HomeToday(seconds = 1_500, pages = 80, firstAtEpochMillis = at("2026-12-05T07:49"), sittings = WEEK_SITTINGS.last().sittings)</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$val BOICHI1 = Book("25775", "Boichi Original SF Short Story Collection v01", "Boichi", "cbz", 30, false, "2026-12-01T21:00", "92.8 MB")</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$val BOICHI2 = Book("25776", "Boichi Original SF Short Story Collection v02", "Boichi", "cbz", 80, false, "2026-12-04T20:15", "2.0 MB")</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$val HARVARD = Book("16862", "The Harvard Classics 40: English Poetry I", "Charles W. Eliot", "epub", 18, false, "2026-11-24T19:00", "0.4 MB")</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion$year = HomePeriodStats(407_520, 24_900, 41, "+42%", listOf(top(CLOVER, 840), top(PRINCE, 660), top(BOICHI2, 570), top(SHERLOCK, 480), top(KEATON, 440)))</ID>
+    <ID>MaxLineLength:HomeScreenShotTest.kt$HomeScreenShotTest.Companion.Book$class</ID>
+    <ID>MaxLineLength:HomeTheme.kt$HomeColour$Ember : HomeColour</ID>
+    <ID>MaxLineLength:HomeTheme.kt$HomeColour$Lime : HomeColour</ID>
+    <ID>MaxLineLength:HomeTheme.kt$HomeColour$Mono : HomeColour</ID>
+    <ID>MaxLineLength:HomeTheme.kt$HomeColour$Ocean : HomeColour</ID>
+    <ID>MaxLineLength:HomeTheme.kt$HomeColour$Rose : HomeColour</ID>
+    <ID>MaxLineLength:HomeTheme.kt$HomeColour$Violet : HomeColour</ID>
+    <ID>MaxLineLength:HomeTheme.kt$pieFill = (if (dark) longArrayOf(0xFFECEBE7, 0xFFA9A6A0, 0xFF6E6C69, 0xFF48474C) else longArrayOf(0xFF2B2A2E, 0xFF626166, 0xFF9A9894, 0xFFD3D0CA)).map(::Color)</ID>
+    <ID>MaxLineLength:HomeWidgets.kt$"away" to "M9 2.2a6.8 6.8 0 1 0 0 13.6A6.8 6.8 0 0 0 9 2.2zM2.2 9h13.6M9 2.2c2 2 2.9 4.3 2.9 6.8S11 13.8 9 15.8C7 13.8 6.1 11.5 6.1 9S7 4.2 9 2.2z"</ID>
+    <ID>MaxLineLength:HomeWidgets.kt$"server" to "M4 2.7h10a1.3 1.3 0 0 1 1.3 1.3v2.4A1.3 1.3 0 0 1 14 7.7H4a1.3 1.3 0 0 1-1.3-1.3V4A1.3 1.3 0 0 1 4 2.7zM4 10.3h10a1.3 1.3 0 0 1 1.3 1.3V14a1.3 1.3 0 0 1-1.3 1.3H4A1.3 1.3 0 0 1 2.7 14v-2.4A1.3 1.3 0 0 1 4 10.3zM5.4 5.2h.01M5.4 12.9h.01"</ID>
+    <ID>MaxLineLength:HomeWidgets.kt$"sun" to "M12.4 9a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0zM9 1.5v1.8M9 14.7v1.8M1.5 9h1.8M14.7 9h1.8M3.7 3.7l1.3 1.3M13 13l1.3 1.3M3.7 14.3 5 13M13 5l1.3-1.3"</ID>
+    <ID>MaxLineLength:HomeWidgets.kt$Text(" $count", style = monoStyle(11.sp, FontWeight.SemiBold, (if (selected) p.bg else p.mute).copy(alpha = 0.7f)), maxLines = 1)</ID>
+    <ID>MaxLineLength:HomeWidgets.kt$Text(text, style = sansStyle(12.sp, color = if (selected) p.bg else p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))</ID>
+    <ID>MaxLineLength:HomeWidgets.kt$Text(text.uppercase(), style = monoStyle(size, color = color).copy(letterSpacing = 0.4.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)</ID>
+    <ID>MaxLineLength:HomeWidgets.kt$Text(title, style = sansStyle(17.sp, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))</ID>
+    <ID>MaxLineLength:HomeWidgets.kt$internal</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$BookPanel(book, onWord = { selected = it.id }, onOpen = { actions.openBook(HomeBookRef(book.bookId, book.title, fraction = book.fraction)) })</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$EmptyCard("Word web", "No saved words yet", "Look a word up while you read and add it to My words: it grows here, around the book you met it in.", "My words", actions::openWords)</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$FlowRow</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$HomeCoverBox(HomeBookRef(book.bookId, book.title, fraction = book.fraction), Modifier.width(54.dp).clickable(onClickLabel = "Open ${book.title}", onClick = onOpen), corner = 6.dp)</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$HomeSegments(listOf(WordWebMode.Book to "This book", WordWebMode.All to "All"), mode, { mode = it; selected = null }, Modifier.width(170.dp))</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$LazyRow</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$Row</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$Text(if (book.fraction &gt; 0) "${percentOf(book.fraction)}% read" else "not started", style = sansStyle(12.5.sp, color = p.mute))</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$Text(word.word, style = sansStyle(30.sp, FontWeight.ExtraBold).copy(letterSpacing = (-0.6).sp, lineHeight = 32.sp), modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$books.firstOrNull { b -&gt; b.words.any { it.id == hit } }?.let { if (it.bookId != book.bookId) onPick(it.bookId) }</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$books.firstOrNull { it.bookId == id }?.let { actions.openBook(HomeBookRef(it.bookId, it.title, fraction = it.fraction)) }</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$dandelion(b, PAGE_W * x, PAGE_H * y, 30f, 58f, 0.78f, label = true, labelEvery = ceil(b.words.size / ALL_LABELS.toFloat()).toInt())</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$else -&gt; if (hit.startsWith("book:")) onBook(HomeBookRef(book.bookId, book.title, fraction = book.fraction)) else book.words.firstOrNull { it.id == hit }?.let(onWord)</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$internal</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$modifier = Modifier.clip(CircleShape).clickable(onClickLabel = "Back to Home", onClick = onBack).padding(horizontal = 6.dp, vertical = 6.dp)</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onWord(word) }.padding(horizontal = 8.dp, vertical = 6.dp)</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$private</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$style.copy(fontSize = (12f * f * k).toSp(), fontWeight = if (picked) FontWeight.Bold else FontWeight.Medium, color = p.ink)</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$val web = remember(book) { dandelion(book, CARD_W / 2, CARD_H / 2, 34f, 88f, 0.95f, label = false, labelEvery = ceil(book.words.size / CARD_LABELS.toFloat()).toInt()) }</ID>
+    <ID>MaxLineLength:HomeWordWeb.kt$word.chapter?.takeIf(String::isNotBlank)?.let { Text(it, style = monoStyle(11.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.8f, fill = false)) }</ID>
+    <ID>MaxLineLength:JournalLogic.kt$JournalExports$.</ID>
+    <ID>MaxLineLength:JournalLogic.kt$JournalExports$day.kept.forEach { k -&gt; append("- ").append(kindOf(k.kind, kinds).name).append(": ").append(k.text.trim().replace("\n", " ")).append("\n") }</ID>
+    <ID>MaxLineLength:JournalLogic.kt$JournalExports$day.words.forEach { w -&gt; append("- ").append(w.word).append(if (w.meaning.isNotBlank()) " — ${w.meaning}" else "").append("\n") }</ID>
+    <ID>MaxLineLength:JournalLogic.kt$JournalExports$fun</ID>
+    <ID>MaxLineLength:JournalLogic.kt$LocalJournal$words = wordsByDay[date].orEmpty().sortedBy(JournalWordIn::savedAtEpochMillis).map { JournalWord(it.word, it.meaning, it.bookId) }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$((recentlyAdded.map { it.ref().copy(size = it.size) } + (upNext + almostDone + recent + reading).map(HomeBook::ref)) + listOfNotNull(continueBook?.ref()))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$.</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Box(Modifier.height(18.dp), contentAlignment = Alignment.Center) { TimeDot(d.seconds, most, 16.dp, if (on) p.bg else p.highlight) }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$HomeCardHead</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Row</ID>
+    <ID>MaxLineLength:JournalScreen.kt$SheetRow(icon = "journal", title = "Every sitting", text = "The full log: each sitting, your written entries, finished lists", onClick = open)</ID>
+    <ID>MaxLineLength:JournalScreen.kt$StatRow("Pages", figures.pages.toDouble(), figures.pagesChange?.substringBefore(' ') ?: figures.pagesNote, "$countKey/pages") { formatCount(it) }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$StatRow("Streak", streak.days.toDouble(), if (streak.best &gt; 0) "best ${streak.best}" else "", "$countKey/streak") { "${formatCount(it)} d" }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$StatRow("Time read", figures.seconds.toDouble(), figures.change?.substringBefore(' ') ?: "", "$countKey/time") { formatSeconds(it.toLong()) }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text("${percentOf(fraction)}%", style = monoStyle(12.sp, color = p.mute), maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 30.dp))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text("A passage you kept" + (card.chapter.takeIf(String::isNotBlank)?.let { " in ${chapterShort(it)}" } ?: ""), style = sansStyle(13.5.sp, color = p.mute).copy(lineHeight = 19.5.sp))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text("Read a few pages and your days show up here: when you read, which books, what you kept.", style = sansStyle(13.sp, color = p.mute), modifier = Modifier.padding(top = 4.dp))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text(b.title, style = sansStyle(14.sp, FontWeight.SemiBold).copy(lineHeight = 18.sp, lineBreak = LineBreak.Heading), maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text(date, style = sansStyle(24.sp, FontWeight.ExtraBold).copy(letterSpacing = (-0.5).sp, lineHeight = 26.sp), maxLines = 1, modifier = Modifier.padding(top = 2.dp))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text(if (d.day == today) "Today" else dayShort(d.day), style = monoStyle(10.sp, color = ink.copy(alpha = 0.7f)), maxLines = 1)</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text(if (model.loading) "Asking Katana Desk…" else "Nothing read ${model.period.home.words.removePrefix("the ")} yet.", style = sansStyle(13.sp, color = p.mute))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text(row.title, style = sansStyle(14.sp, FontWeight.SemiBold).copy(lineHeight = 18.sp, lineBreak = LineBreak.Heading), maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text(word.meaning.ifBlank { "No meaning saved for it yet." }, style = sansStyle(15.sp, color = if (word.meaning.isBlank()) p.mute else p.ink).copy(lineHeight = 22.sp), modifier = Modifier.padding(top = 6.dp))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$Text(word.word, style = sansStyle(26.sp, FontWeight.ExtraBold).copy(letterSpacing = (-0.5).sp), modifier = Modifier.padding(top = 4.dp))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$if (r.note.isNotBlank()) Text(r.note, style = sansStyle(12.sp, color = if (r.note.startsWith("+")) p.up else p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))</ID>
+    <ID>MaxLineLength:JournalScreen.kt$item(key = "kept") { KeptStatsCard(model.cards, model.kinds, model.home.wordBooks, actions::openNotes, onWord = { w -&gt; word = w }) }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$item(key = "top") { TopBooksCard(figures.top, JOURNAL_TOP_BOOKS, refs, { bookSheet = it }, { tab = JournalTab.Books }, figures.topWords) }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Open ${b.title}") { onBook(ref) }.padding(6.dp)</ID>
+    <ID>MaxLineLength:JournalScreen.kt$modifier = Modifier.fillMaxWidth().padding(top = 12.dp).drawBehind { drawRect(p.line, size = size.copy(height = 1.dp.toPx())) }.padding(top = 10.dp)</ID>
+    <ID>MaxLineLength:JournalScreen.kt$private</ID>
+    <ID>MaxLineLength:JournalScreen.kt$rows.forEachIndexed { i, row -&gt; JournalBookLine(row, refOf(row.bookId, row.title), last = i == rows.lastIndex) { bookSheet = it } }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$val</ID>
+    <ID>MaxLineLength:JournalScreen.kt$val states = remember(model.home.wordBooks) { model.home.wordBooks.flatMap { it.words }.associate { it.word.lowercase(Locale.ROOT) to it.state } }</ID>
+    <ID>MaxLineLength:JournalScreen.kt$val words = "$count ${if (count == 1) kind.name.lowercase(Locale.ROOT) else kind.name.lowercase(Locale.ROOT) + "s"}: open them in Notes"</ID>
+    <ID>MaxLineLength:JournalScreen.kt$word?.let { w -&gt; WordSheet(w, states[w.word.lowercase(Locale.ROOT)], refs[w.bookId]?.title, homeActions, onDismiss = { word = null }) }</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$Column</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$FirstRunGuide.NotFound$"Check Katana Desk is open on the PC" to "Or running in the tray. Settings\u00A0›\u00A0Sync\u00A0on\u00A0this\u00A0Wi-Fi must be on."</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$FirstRunGuide.Tailscale$"Do I need Tailscale?" to "Only to reach your PC from outside your home Wi-Fi: at work, travelling, on mobile data. At home you don't."</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$FirstRunOk("${status.deskName} · Katana Desk", if (status.deskBooks &gt; 0) "Linked · ${thousands(status.deskBooks)} books from your PC" else "Linked", done = true)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$FirstRunOk("Connected", if (status.grimmoryBooks &gt; 0) "${thousands(status.grimmoryBooks)} books" else "Its books come with the first sync", done = true)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$FirstRunOk("Not connected yet", "Its address, your username and password, as you sign in to Grimmory.", done = false)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$FirstRunOk("Not linked yet", "Katana finds your PC on this Wi-Fi, then asks for the code it shows.", done = false)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$HomePillButton(label, { if (enabled) onNext() }, Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA).semantics { if (!enabled) contentDescription = "$label, pick one first" })</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).then(if (on) Modifier.background(p.ink) else Modifier.border(1.5.dp, p.line, RoundedCornerShape(6.dp)))</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$Modifier.size(22.dp).clip(CircleShape).then(if (done) Modifier.background(DoneGreen) else Modifier.border(2.dp, p.line, CircleShape))</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$Text(guide.title, style = sansStyle(22.sp, FontWeight.ExtraBold).guideLines(), modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$at == steps.lastIndex -&gt; FirstRunFoot(at, steps.size, "Start reading", true, onBack = { step = at - 1 }, onNext = actions::finish)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$if (status.folderPicked) "${thousands(status.phoneBooks)} ${plural(status.phoneBooks, "book")} found" else "No folder yet"</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$if (status.folderPicked) FirstRunOk("${thousands(status.phoneBooks)} ${plural(status.phoneBooks, "book")} found", "New books in that folder show up by themselves", done = true)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$if (status.grimmoryConnected) "Connected" + (status.grimmoryBooks.takeIf { it &gt; 0 }?.let { " · ${thousands(it)} books" } ?: "") else "Not connected yet"</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = actions::finish).padding(horizontal = 12.dp, vertical = 8.dp)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$modifier = Modifier.fillMaxWidth().height(46.dp).clip(shape).background(p.panel).border(1.dp, p.line, shape).padding(start = 12.dp, end = 6.dp)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(shape).background(p.panel).border(1.dp, p.line, shape).padding(horizontal = 14.dp, vertical = 12.dp)</ID>
+    <ID>MaxLineLength:KatanaFirstRun.kt$status.deskName?.let { name -&gt; "$name linked" + (status.deskBooks.takeIf { it &gt; 0 }?.let { " · ${thousands(it)} books" } ?: "") }</ID>
+    <ID>MaxLineLength:KatanaNotesParser.kt$KatanaNotesParser$HomeSitting(start, end.coerceAtLeast(start), isPcDevice(row.getOrNull(2)?.text().orEmpty()), row.getOrNull(3)?.text().orEmpty())</ID>
+    <ID>MaxLineLength:KatanaNotesParserTest.kt$KatanaNotesParserTest$assertEquals(listOf(HomeDevice("pc", "NZXT", true, 1764950400000L, true), HomeDevice("ph1", "Galaxy A15", false, null, false)), d.devices)</ID>
+    <ID>MaxLineLength:KatanaNotesParserTest.kt$KatanaNotesParserTest$assertEquals(listOf(JournalKept("6f1c2a9e-1111-4c1d-9e0a-aa0000000012", "insp", "Easy rise, hard summit.", "40", "ch. VII")), day.kept)</ID>
+    <ID>MaxLineLength:KatanaParts.kt$Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 26.dp).semantics { contentDescription = label }, content = content)</ID>
+    <ID>MaxLineLength:KatanaParts.kt$Row</ID>
+    <ID>MaxLineLength:KatanaParts.kt$Text((kind.name + suffix).uppercase(), style = monoStyle(11.sp, FontWeight.SemiBold, p.ink).copy(letterSpacing = 0.44.sp), maxLines = 1)</ID>
+    <ID>MaxLineLength:KatanaParts.kt$Text(tab.label, style = sansStyle(10.5.sp, color = if (here) p.ink else p.mute), modifier = Modifier.padding(top = 3.dp))</ID>
+    <ID>MaxLineLength:KatanaParts.kt$Text(title, style = sansStyle(25.sp, FontWeight.ExtraBold).copy(letterSpacing = (-0.5).sp), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:KatanaParts.kt$dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 12.dp).size(38.dp, 4.dp).clip(RoundedCornerShape(4.dp)).background(p.line)) }</ID>
+    <ID>MaxLineLength:KatanaParts.kt$if (count != null) Text("$count", style = monoStyle(11.sp, FontWeight.SemiBold, (if (selected) p.bg else p.mute).copy(alpha = 0.75f)), maxLines = 1)</ID>
+    <ID>MaxLineLength:KatanaParts.kt$internal</ID>
+    <ID>MaxLineLength:LocalHomeDashboard.kt$LocalHomeDashboard$almostDone = byRecent.filter { fractionOf(it) in ALMOST..UNDER_FINISHED }.sortedByDescending(::fractionOf).take(ALMOST_COUNT).map(::book)</ID>
+    <ID>MaxLineLength:LocalHomeDashboard.kt$LocalHomeDashboard$days = secondsByDay.filterKeys { it.year == today.year }.toSortedMap().map { (day, seconds) -&gt; HomeYearDay(day.toString(), seconds) }</ID>
+    <ID>MaxLineLength:LocalHomeDashboard.kt$LocalHomeDashboard$fractionAtEnd = mine.filter { dayOf(it.endedAtEpochMillis) &lt;= day }.maxByOrNull(JournalReadingSession::endedAtEpochMillis)?.let(::fractionOf)</ID>
+    <ID>MaxLineLength:LocalHomeDashboard.kt$LocalHomeDashboard$months = (1..MONTHS).map { month -&gt; thisYear.filter { dayOf(it.startedAtEpochMillis).monthValue == month }.sumOf { it.durationMillis } / MILLIS }</ID>
+    <ID>MaxLineLength:LocalHomeDashboard.kt$LocalHomeDashboard$thisYear.filter { Instant.ofEpochMilli(it.startedAtEpochMillis).atZone(zone).hour == hour }.sumOf { it.durationMillis } / MILLIS</ID>
+    <ID>MaxLineLength:LocalHomeDashboard.kt$LocalHomeDashboard$val latest = read.groupBy(JournalReadingSession::itemId).mapValues { (_, list) -&gt; list.maxBy(JournalReadingSession::endedAtEpochMillis) }</ID>
+    <ID>MaxLineLength:LocalHomeDashboard.kt$LocalHomeDashboard$val secondsByDay = read.groupBy { dayOf(it.startedAtEpochMillis) }.mapValues { (_, list) -&gt; list.sumOf { it.durationMillis } / MILLIS }</ID>
+    <ID>MaxLineLength:LocalHomeDashboardTest.kt$LocalHomeDashboardTest$val home = LocalHomeDashboard.from(sessions, goalMinutes = 30, nowEpochMillis = now, zone = zone, authorOf = { if (it == "moby") "Herman Melville" else "" })</ID>
+    <ID>MaxLineLength:NotesLogic.kt$NotesBook$data</ID>
+    <ID>MaxLineLength:NotesLogic.kt$NotesBook(key, first.bookTitle, first.bookAuthor, cards.size, cards.maxOf(NoteCard::updatedAt), cards.firstNotNullOfOrNull(NoteCard::itemId), first.deskBookId)</ID>
+    <ID>MaxLineLength:NotesLogic.kt$NotesExports$card.tags.joinToString(" ") { "#$it" }</ID>
+    <ID>MaxLineLength:NotesLogic.kt$NotesExports$internal</ID>
+    <ID>MaxLineLength:NotesLogic.kt$if (millis &lt;= 0L) "" else Instant.ofEpochMilli(millis).atZone(zone).toLocalDateTime().withNano(0).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)</ID>
+    <ID>MaxLineLength:NotesLogic.kt$title.replace(Regex("[\\\\/:*?\"&lt;&gt;|\\p{Cntrl}]"), " ").replace(Regex("\\s+"), " ").trim().trimEnd('.').take(MAX_NAME).ifBlank { "Untitled" }</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$"# The Prince\n*Machiavelli*\n\n## Chapter III\n\n&gt; avoid war\n\nhard call\n\nIdea · p. 23 · #decisions · 2026-11-29\n\n---\n\n"</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$DeskNote(id = id, uuid = uuid, bookId = bookId, bookTitle = "Desk title $bookId", kind = kind, text = text, note = note, updatedAt = updated, createdAt = 400L, page = "23")</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$NoteCard</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$NoteCard(key = "3", bookKey = "z", bookTitle = "Thus: Spake?", note = "Easy rise", kind = "insp", createdAt = at("2026-12-05T07:51"))</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$NoteCard(key = "a", bookKey = "b", bookTitle = "The Prince", text = "avoid war", note = "hard call", kind = "idea", tags = listOf("decisions"))</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$NoteCard(key = "h1", bookKey = "item:moby", bookTitle = "Moby-Dick", itemId = "moby", text = "Call me Ishmael", createdAt = at("2026-12-05T08:01"))</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$NoteCard(key = "n1", bookKey = "item:moby", bookTitle = "Moby-Dick", itemId = "moby", note = "Ishmael is me", kind = "idea", createdAt = at("2026-12-05T08:00"))</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$assertEquals(listOf("ch. III" to listOf("3", "3b"), "ch. IV" to listOf("4")), cards.filter { it.bookKey == "p" }.chapters().map { (c, l) -&gt; c to l.map(NoteCard::key) })</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$assertEquals(listOf("phone-1", "desk-13", "item-other-key", "desk-14", "desk-only"), cards.map { if (it.localId == "phone-3") "item-other-key" else it.key })</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$desk = listOf(desk(11, "phone-1"), desk(13, "desk-13"), desk(14, "desk-14", bookId = "40"), desk(15, "desk-only", bookId = "77"))</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$private</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$unionNotes(listOf(local("p", "x", chapter = phoneChapter)), listOf(desk(1, "p").copy(chapter = deskChapter)), links::get) { null }.single()</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$val deskNewer = one(local("p", "x", note = "old words", updated = 1_000L), desk(1, "p", note = "new words", kind = "q", updated = 2_000L))</ID>
+    <ID>MaxLineLength:NotesLogicTest.kt$NotesLogicTest$val waiting = one(local("p", "x", note = "mine", updated = 1_000L, waiting = true), desk(1, "p", note = "theirs", kind = "q", updated = 2_000L))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Column</ID>
+    <ID>MaxLineLength:NotesScreen.kt$FlowRow</ID>
+    <ID>MaxLineLength:NotesScreen.kt$HomeCoverBox(HomeBookRef(card.itemId ?: card.deskBookId ?: card.bookKey, card.bookTitle, card.bookAuthor), Modifier.width(38.dp), corner = 4.dp)</ID>
+    <ID>MaxLineLength:NotesScreen.kt$NotesOpenAt$data</ID>
+    <ID>MaxLineLength:NotesScreen.kt$PhoneHead</ID>
+    <ID>MaxLineLength:NotesScreen.kt$PlaceAndOpen(card.placeOptions, { if (card.text.isNotBlank()) onPeek(card) else onOpen(card) }, Modifier.align(Alignment.CenterVertically))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Row</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text("$count ${plural(count, "card")}".uppercase(Locale.ROOT), style = monoStyle(12.sp, FontWeight.SemiBold, p.mute), maxLines = 1, softWrap = false)</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text("Add a kind, rename one or change its colour (tap the dot). A plain highlight needs no kind.", style = sansStyle(13.sp, color = p.mute))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text("Kept $kept, let $gone go. Kept cards come back in a month; the others stay in Notes but leave Review.", style = sansStyle(14.sp, color = p.mute))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text("Nothing to review today", style = sansStyle(26.sp, FontWeight.ExtraBold).copy(lineHeight = 29.sp), modifier = Modifier.padding(vertical = 2.dp))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text(card.bookTitle + (card.place.takeIf(String::isNotEmpty)?.let { " · $it" } ?: ""), style = sansStyle(13.sp, color = p.mute).copy(lineBreak = PassageBreak))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text(card.note, style = sansStyle(14.sp).copy(lineHeight = 21.sp, lineBreak = PassageBreak), modifier = Modifier.padding(start = 10.dp))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text(chapterHeading(chapter).uppercase(Locale.ROOT), style = monoStyle(12.sp, FontWeight.SemiBold, p.mute).copy(letterSpacing = 0.5.sp, lineBreak = PassageBreak))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text(if (picked.size == REVIEW_A_DAY) "That's today's three" else "That's today's cards", style = sansStyle(26.sp, FontWeight.ExtraBold).copy(lineHeight = 29.sp, letterSpacing = (-0.5).sp), modifier = Modifier.padding(vertical = 2.dp))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text(if (showBook) "${shortTitle(card.bookTitle)} · $day" else day, style = monoStyle(11.sp, color = p.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:NotesScreen.kt$Text(listOfNotNull(place, kept).joinToString(" · "), style = monoStyle(11.5.sp, color = p.mute).copy(lineBreak = PassageBreak))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$drawRect(Color.Black.copy(alpha = alpha), topLeft = Offset(0f, top), size = Size(size.width, bottom - top), blendMode = BlendMode.DstIn)</ID>
+    <ID>MaxLineLength:NotesScreen.kt$else -&gt; notesBody(view, shown, current, model.kinds, query, kind, clear, onTag, { peekKey = it.key }, { editKey = it.key }, actions::openInBook)</ID>
+    <ID>MaxLineLength:NotesScreen.kt$if (book != null) ExportRow("${book.title} · Markdown", "One file in reading order, ready for Obsidian") { go(NotesExport.ThisBook) }</ID>
+    <ID>MaxLineLength:NotesScreen.kt$if (card != null) NoteCardView(card, model.kinds, showBook = true, onPeek = {}, onEdit = {}, onOpen = {}, onTag = { tag -&gt; onDismiss(); onTag(tag) })</ID>
+    <ID>MaxLineLength:NotesScreen.kt$if (card.note.isNotBlank()) Text(card.note, style = sansStyle(14.5.sp).copy(lineHeight = 21.sp, lineBreak = PassageBreak), modifier = Modifier.padding(top = 5.dp))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$if (count &gt; 0) KindChip(k.name, kindColor(k), count, kind == k.id, { kind = if (kind == k.id) ALL_KINDS else k.id })</ID>
+    <ID>MaxLineLength:NotesScreen.kt$if (title.length &lt;= SHORT_TITLE) title else title.split(' ').lastOrNull { it.length &gt; 3 }?.takeIf { it.length &lt;= SHORT_TITLE } ?: (title.take(SHORT_TITLE - 1) + "…")</ID>
+    <ID>MaxLineLength:NotesScreen.kt$items(cards, key = { "bc:" + it.key }) { card -&gt; NoteCardView(card, kinds, showBook = false, onPeek, onEdit, onOpen, onTag) }</ID>
+    <ID>MaxLineLength:NotesScreen.kt$list.add(list.size - (if (list.lastOrNull()?.id == NoteKinds.PLAIN) 1 else 0), NoteKind(id, "New kind", KindPalette[list.size % KindPalette.size]))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$modifier = Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, p.line, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 6.dp)</ID>
+    <ID>MaxLineLength:NotesScreen.kt$modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClickLabel = "Remove ${k.name}", role = Role.Button) { list.removeAt(i) }</ID>
+    <ID>MaxLineLength:NotesScreen.kt$peek == null &amp;&amp; !asked -&gt; Text("Finding the page…", style = sansStyle(12.5.sp, color = p.mute), modifier = Modifier.peekRow(lines))</ID>
+    <ID>MaxLineLength:NotesScreen.kt$peek?.hidden == true</ID>
+    <ID>MaxLineLength:NotesScreen.kt$private val KindPalette = listOf("#ff8a6b", "#ffd84d", "#7cc4ff", "#ff9cc8", "#8fd9a8", "#b79cff", "#59dde6", "#ffb347", "#c8f26a", "#f3f1ed")</ID>
+    <ID>MaxLineLength:NotesScreen.kt$repeat(count) { i -&gt; Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(3.dp)).background(if (i &lt;= at) p.ink else p.faint)) }</ID>
+    <ID>MaxLineLength:NotesScreen.kt$val groups = kinds.mapNotNull { k -&gt; shown.filter { it.kind == k.id }.takeIf(List&lt;NoteCard&gt;::isNotEmpty)?.let { k to it.sortedByDescending(NoteCard::createdAt) } }</ID>
+    <ID>MaxLineLength:NotesScreen.kt$val picked = remember { mutableStateListOf&lt;String&gt;().apply { addAll(reviewPick(model.cards, model.nowEpochMillis).map(NoteCard::key)) } }</ID>
+    <ID>MaxLineLength:NotesScreen.kt$val provided: Array&lt;ProvidedValue&lt;*&gt;&gt; = arrayOf&lt;ProvidedValue&lt;*&gt;&gt;(LocalHomePalette provides palette) + (cover?.let { arrayOf&lt;ProvidedValue&lt;*&gt;&gt;(LocalHomeCover provides it) } ?: emptyArray())</ID>
+    <ID>MaxLineLength:NotesScreen.kt$withStyle(SpanStyle(background = k.copy(alpha = MARK_ALPHA))) { append(para.substring(start.coerceIn(0, para.length), end.coerceIn(start, para.length))) }</ID>
+    <ID>MaxLineLength:PebblePie.kt$PebblePie$fun</ID>
+    <ID>MaxLineLength:PebblePie.kt$PebblePie$return slices + PebbleSlice("Other", count / total, rest.sumOf(HomeFormatShare::bytes), count, "${formatCount(count)} others: " + rest.joinToString { "${it.name} ${formatCount(it.count)}" })</ID>
+    <ID>MaxLineLength:PebblePieTest.kt$PebblePieTest$listOf(doubleArrayOf(0.25, 0.25, 0.25, 0.25), doubleArrayOf(0.7, 0.1, 0.1, 0.1), doubleArrayOf(0.4, 0.3, 0.2, 0.1))</ID>
+    <ID>ModifierComposed:HomeWidgets.kt$wheelScrollsSideways</ID>
+    <ID>ModifierWithoutDefault:HomePhoneCards.kt$modifier</ID>
+    <ID>MultipleEmitters:HomeScreen.kt$HomeBody</ID>
+    <ID>MultipleEmitters:KatanaFirstRun.kt$FirstRunField</ID>
+    <ID>MultipleEmitters:KatanaFirstRun.kt$FirstRunTitle</ID>
+    <ID>MutableParams:NotesScreen.kt$lines</ID>
+    <ID>NestedBlockDepth:HomeWordWeb.kt$private fun DrawScope.drawWeb(webs: List&lt;Dandelion&gt;, cam: WebCamera, selected: String?, grow: Float, p: HomePalette, measurer: TextMeasurer, style: TextStyle)</ID>
+    <ID>ReturnCount:HomeDashboardParser.kt$HomeDashboardParser$private fun JsonElement.asLong(): Long?</ID>
+    <ID>ReturnCount:HomeDashboardParser.kt$HomeDashboardParser$private fun JsonObject.size(key: String): String</ID>
+    <ID>ReturnCount:HomeDashboardParser.kt$HomeDashboardParser$private fun change(value: JsonElement?): String?</ID>
+    <ID>ReturnCount:HomeDashboardParser.kt$HomeDashboardParser$private fun sitting(row: JsonArray): HomeSitting?</ID>
+    <ID>ReturnCount:HomeFigures.kt$internal fun HomeDashboard.bookDaysFigures(): BookDaysFigures?</ID>
+    <ID>ReturnCount:HomeFigures.kt$internal fun HomeDashboard.heatGrid(days: Int): HeatGrid?</ID>
+    <ID>ReturnCount:HomeWordWeb.kt$private fun hitWeb(webs: List&lt;Dandelion&gt;, cam: WebCamera, tap: Offset): String?</ID>
+    <ID>ReturnCount:JournalLogic.kt$LocalJournal$private fun pagesOf(session: JournalReadingSession): Long</ID>
+    <ID>ReturnCount:KatanaNotesParser.kt$KatanaNotesParser$private fun JsonElement.bool(): Boolean?</ID>
+    <ID>ReturnCount:KatanaNotesParser.kt$KatanaNotesParser$private fun JsonElement.long(): Long?</ID>
+    <ID>ReturnCount:KatanaNotesParser.kt$KatanaNotesParser$private fun note(card: JsonObject): DeskNote?</ID>
+    <ID>ReturnCount:LocalHomeDashboard.kt$LocalHomeDashboard$private fun pagesOf(session: JournalReadingSession): Long</ID>
+    <ID>ReturnCount:PebbleGeometry.kt$internal fun shoelace(pts: List&lt;PebblePoint&gt;): Shoelace</ID>
+    <ID>ReturnCount:PebblePie.kt$PebblePie$fun isSound(shapes: List&lt;PebbleShape&gt;, gap: Double = PEBBLE_GAP): Boolean</ID>
+    <ID>ReturnCount:PebblePie.kt$PebblePie$fun kindSlices(kinds: List&lt;HomeFormatShare&gt;): List&lt;PebbleSlice&gt;</ID>
+    <ID>ReturnCount:PebblePie.kt$PebblePie$fun layout(slices: List&lt;PebbleSlice&gt;): PebblePieLayout?</ID>
+    <ID>ReturnCount:PebblePie.kt$PebblePie$fun slices(formats: List&lt;HomeFormatShare&gt;): List&lt;PebbleSlice&gt;</ID>
+    <ID>SpreadOperator:HomeScreen.kt$(*provided)</ID>
+    <ID>SpreadOperator:JournalScreen.kt$(*provided)</ID>
+    <ID>SpreadOperator:NotesScreen.kt$(*provided)</ID>
+    <ID>TooManyFunctions:HomeCards.kt$com.example.unifiedreader.feature.home.HomeCards.kt</ID>
+    <ID>TooManyFunctions:HomeDashboardParser.kt$HomeDashboardParser</ID>
+    <ID>TooManyFunctions:HomeFormat.kt$com.example.unifiedreader.feature.home.HomeFormat.kt</ID>
+    <ID>TooManyFunctions:HomeModel.kt$HomeActions</ID>
+    <ID>TooManyFunctions:HomeModel.kt$HomeActions$None : HomeActions</ID>
+    <ID>TooManyFunctions:HomePhoneCards.kt$com.example.unifiedreader.feature.home.HomePhoneCards.kt</ID>
+    <ID>TooManyFunctions:HomeWidgets.kt$com.example.unifiedreader.feature.home.HomeWidgets.kt</ID>
+    <ID>TooManyFunctions:HomeWordWeb.kt$com.example.unifiedreader.feature.home.HomeWordWeb.kt</ID>
+    <ID>TooManyFunctions:JournalScreen.kt$com.example.unifiedreader.feature.home.JournalScreen.kt</ID>
+    <ID>TooManyFunctions:KatanaNotesParser.kt$KatanaNotesParser</ID>
+    <ID>TooManyFunctions:KatanaParts.kt$com.example.unifiedreader.feature.home.KatanaParts.kt</ID>
+    <ID>TooManyFunctions:NotesLogic.kt$com.example.unifiedreader.feature.home.NotesLogic.kt</ID>
+    <ID>TooManyFunctions:NotesScreen.kt$com.example.unifiedreader.feature.home.NotesScreen.kt</ID>
+    <ID>TooManyFunctions:PebbleGeometry.kt$com.example.unifiedreader.feature.home.PebbleGeometry.kt</ID>
+    <ID>TooManyFunctions:PebblePie.kt$PebblePie</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,0 +1,28 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:HighlightSyncPlan.kt$( book: AnnotatedBook, local: List&lt;ReaderHighlightEntity&gt;, remote: List&lt;RemoteHighlight&gt;, nowEpochMillis: Long, newId: () -&gt; String, keepsNotesWithoutPassage: Boolean = false, )</ID>
+    <ID>LongParameterList:ReaderAnnotationStore.kt$ReaderAnnotationStore$( book: AnnotatedBook, place: AnnotationPlace, text: String, look: HighlightLook, note: String? = null, kind: String? = null, tags: List&lt;String&gt; = emptyList(), )</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFF0C0C0E</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFF111113</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFF151517</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFF1D1D20</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFF26262A</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFF6F6C67</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFF8D8A85</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFFE3E1DC</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFFEFEEEB</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFFF3F1ED</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFFF5F4F1</ID>
+    <ID>MagicNumber:NoteHereSheet.kt$0xFFFFFFFF</ID>
+    <ID>MatchingDeclarationName:NoteHereSheet.kt$NoteSheetFonts</ID>
+    <ID>ReturnCount:HighlightCard.kt$@Composable fun HighlightNoteDialog( editor: HighlightEditor, highlights: List&lt;ReaderHighlight&gt;, modifier: Modifier = Modifier, )</ID>
+    <ID>TooManyFunctions:BookMarksPanel.kt$com.example.unifiedreader.feature.annotations.BookMarksPanel.kt</ID>
+    <ID>TooManyFunctions:HighlightEditor.kt$HighlightEditor</ID>
+    <ID>TooManyFunctions:HighlightSync.kt$RoomHighlightSyncStore : HighlightSyncStore</ID>
+    <ID>TooManyFunctions:HighlightSyncPlan.kt$com.example.unifiedreader.feature.annotations.HighlightSyncPlan.kt</ID>
+    <ID>TooManyFunctions:ReaderAnnotationStore.kt$ReaderAnnotationStore : ReaderBookmarkStoreSavedWordStudyStoreHighlightRemovalStore</ID>
+    <ID>TooManyFunctions:ReaderAnnotationStore.kt$RoomReaderAnnotationStore : ReaderAnnotationStoreReaderBookmarkStoreSavedWordStudyStoreHighlightRemovalStore</ID>
+  </CurrentIssues>
+</SmellBaseline>

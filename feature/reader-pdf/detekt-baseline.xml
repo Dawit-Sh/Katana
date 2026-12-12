@@ -2,18 +2,16 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:PdfReaderEntry.kt$viewportSize.width &lt;= 0 || viewportSize.height &lt;= 0 || imageSize.width &lt;= 0 || imageSize.height &lt;= 0</ID>
-    <ID>ComposableParamOrder:PdfReaderEntry.kt$PdfPageViewport</ID>
-    <ID>CyclomaticComplexMethod:PdfReaderEntry.kt$@Composable fun PdfReaderScreen( item: ReadableItem, documentUri: Uri? = null, documentUriProvider: (suspend (ReadableItem) -&gt; Uri?)? = null, sessionStore: ReaderSessionStore? = null, journalReadingSessionRecorder: JournalReadingSessionRecorder? = null, pageNumberPreferences: ReaderPageNumberPreferencesStore = remember { InMemoryReaderPageNumberPreferencesStore() }, openMode: ReaderOpenMode = ReaderOpenMode.Default, onBack: () -&gt; Unit = {}, onCompletionRequested: () -&gt; Unit = {}, )</ID>
-    <ID>CyclomaticComplexMethod:PdfReaderEntry.kt$@Composable private fun PdfPageViewport( pageState: PdfPageRenderState, modifier: Modifier = Modifier, onToggleOverlay: () -&gt; Unit, onPrevious: () -&gt; Unit, onNext: () -&gt; Unit, onRenderLongEdgeRequested: (pageIndex: Int, longEdgePx: Int) -&gt; Unit, )</ID>
-    <ID>LambdaParameterEventTrailing:PdfReaderEntry.kt$onRenderLongEdgeRequested</ID>
-    <ID>LambdaParameterInRestartableEffect:PdfReaderEntry.kt$onRenderLongEdgeRequested</ID>
+    <ID>CyclomaticComplexMethod:PdfReaderEntry.kt$internal suspend fun renderPdfPage( context: Context, documentUri: Uri, pageIndex: Int, targetLongEdgePx: Int = PDF_RENDER_LONG_EDGE_PX, streamedBooks: StreamedBooks? = null, ): PdfPageRenderState</ID>
     <ID>LongMethod:PdfReaderChrome.kt$@Composable private fun PdfPagePreviewItem( pageRenderer: PageImageRenderer, documentUri: Uri, previewCache: PdfPreviewBitmapCache, pageIndex: Int, selected: Boolean, thumbnailHeight: Dp, onClick: () -&gt; Unit, )</ID>
-    <ID>LongMethod:PdfReaderEntry.kt$@Composable fun PdfReaderScreen( item: ReadableItem, documentUri: Uri? = null, documentUriProvider: (suspend (ReadableItem) -&gt; Uri?)? = null, sessionStore: ReaderSessionStore? = null, journalReadingSessionRecorder: JournalReadingSessionRecorder? = null, pageNumberPreferences: ReaderPageNumberPreferencesStore = remember { InMemoryReaderPageNumberPreferencesStore() }, openMode: ReaderOpenMode = ReaderOpenMode.Default, onBack: () -&gt; Unit = {}, onCompletionRequested: () -&gt; Unit = {}, )</ID>
-    <ID>LongMethod:PdfReaderEntry.kt$@Composable private fun PdfPageViewport( pageState: PdfPageRenderState, modifier: Modifier = Modifier, onToggleOverlay: () -&gt; Unit, onPrevious: () -&gt; Unit, onNext: () -&gt; Unit, onRenderLongEdgeRequested: (pageIndex: Int, longEdgePx: Int) -&gt; Unit, )</ID>
-    <ID>ModifierMissing:PdfReaderEntry.kt$PdfReaderScreen</ID>
-    <ID>NestedBlockDepth:PdfReaderEntry.kt$internal suspend fun renderPdfPage( context: Context, documentUri: Uri, pageIndex: Int, targetLongEdgePx: Int = PDF_RENDER_LONG_EDGE_PX, ): PdfPageRenderState</ID>
-    <ID>TooManyFunctions:PdfReaderEntry.kt$com.example.unifiedreader.feature.reader.pdf.PdfReaderEntry.kt</ID>
+    <ID>LongParameterList:PdfReaderFactory.kt$( sessionStore: ReaderSessionStore, journalReadingSessionRecorder: JournalReadingSessionRecorder? = null, documentUriProvider: suspend (ReadableItem) -&gt; Uri? = { null }, /** * The page number, Settings › Reading's volume keys, and whether a PDF or DjVu book not set yet * turns its pages or scrolls (the last pick in any of them). */ displayPreferences: ReaderDisplayPreferences = ReaderDisplayPreferences(), /** Page bookmarks; null keeps the reader without them. */ bookmarks: PageBookmarkSources? = null, /** Books read from their server as they are shown (a PDF by range, a DjVu book a page at a time). */ streamedBooks: StreamedBooks? = null, )</ID>
+    <ID>LongParameterList:PdfReaderPlace.kt$( info: PdfDocumentInfoState, document: ReaderDocumentState, pageFailed: Boolean, firstPageShown: Boolean, item: ReadableItem, // A streamed book's first page that didn't come: its server stopped answering, not a damaged file. streamed: Boolean = false, )</ID>
+    <ID>MaxLineLength:StreamedPages.kt$PdfDocumentInfoState.Error(readerOpenFailureOf(error, item).takeUnless { it == ReaderOpenFailure.Unknown } ?: ReaderOpenFailure.DjvuUnreadable)</ID>
+    <ID>NestedBlockDepth:PdfReaderEntry.kt$internal suspend fun renderPdfPage( context: Context, documentUri: Uri, pageIndex: Int, targetLongEdgePx: Int = PDF_RENDER_LONG_EDGE_PX, streamedBooks: StreamedBooks? = null, ): PdfPageRenderState</ID>
+    <ID>ReturnCount:PdfReaderEntry.kt$internal suspend fun renderPdfPage( context: Context, documentUri: Uri, pageIndex: Int, targetLongEdgePx: Int = PDF_RENDER_LONG_EDGE_PX, streamedBooks: StreamedBooks? = null, ): PdfPageRenderState</ID>
+    <ID>SwallowedException:StreamedPages.kt$error: Throwable</ID>
+    <ID>SwallowedException:StreamedPages.kt$error: java.io.IOException</ID>
+    <ID>TooGenericExceptionCaught:StreamedPages.kt$error: Throwable</ID>
     <ID>UnusedPrivateMember:PdfReaderEntry.kt$private fun pdfProgressLabel( currentPageIndex: Int, pageCount: Int, ): String</ID>
   </CurrentIssues>
 </SmellBaseline>

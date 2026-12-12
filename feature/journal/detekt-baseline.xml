@@ -17,7 +17,6 @@
     <ID>ForEachOnRange:JournalReadingModel.kt$1..JournalReadingHoursMax</ID>
     <ID>ForEachOnRange:JournalSheet.kt$0 until 5</ID>
     <ID>ForEachOnRange:JournalStatsCalendars.kt$(Calendar.JANUARY..Calendar.DECEMBER).chunked(columns)</ID>
-    <ID>ForEachOnRange:JournalStatsCalendars.kt$1..4</ID>
     <ID>LambdaParameterInRestartableEffect:JournalSheet.kt$onBack</ID>
     <ID>LambdaParameterInRestartableEffect:JournalSheet.kt$onDismiss</ID>
     <ID>LargeClass:JournalStateComputerTest.kt$JournalStateComputerTest</ID>
@@ -25,6 +24,7 @@
     <ID>LongMethod:JournalFinishedScreen.kt$@Composable private fun JournalFinishedContent( item: ReadableItem, title: String, subtitle: String?, colors: AppCoverColors, reviewState: JournalReviewState, coverContent: @Composable (ReadableItem, Modifier) -&gt; Unit, onRatingSelected: (Int?) -&gt; Unit, onBackToLibrary: () -&gt; Unit, backLabel: String, onDismiss: () -&gt; Unit, next: JournalFinishedNext?, layout: JournalFinishedLayout, modifier: Modifier, )</ID>
     <ID>LongMethod:JournalRatingEditor.kt$@Composable private fun JournalRatingStar( starIndex: Int, displayedRating: Int?, selectedRating: Int?, isPreviewing: Boolean, starSlotSize: Dp, style: RatingStarStyle?, animateIn: Boolean, )</ID>
     <ID>LongMethod:JournalRatingEditor.kt$@Composable private fun JournalRatingStars( displayedRating: Int?, selectedRating: Int?, previewRating: Int?, onPreviewRatingChanged: (Int?) -&gt; Unit, onRatingSelected: (Int?) -&gt; Unit, modifier: Modifier = Modifier, starSlotSize: Dp = RatingStarSlotSize, starGap: Dp = RatingStarGap, style: RatingStarStyle? = null, animateIn: Boolean = false, )</ID>
+    <ID>LongMethod:JournalReadingGoal.kt$@Composable internal fun JournalGoalPicker( goal: JournalReadingGoal, textStyle: TextStyle, color: Color, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:JournalSheet.kt$@Composable internal fun JournalSheet( pages: List&lt;JournalSheetPage&gt;, overview: JournalPeriodOverview, itemSummaries: List&lt;JournalItemSummary&gt;, coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -&gt; String?, onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -&gt; Unit, onOpenPage: (JournalSheetPage) -&gt; Unit, onBack: () -&gt; Unit, onSaveJournalEntry: (JournalItemRef, Int?, String) -&gt; Unit, onRemoveItem: (String) -&gt; Unit, onOpenInLibrary: ((ReadableItem) -&gt; Unit)?, onDismiss: () -&gt; Unit, )</ID>
     <ID>LongMethod:JournalSheet.kt$@Composable private fun JournalItemPage( summary: JournalItemSummary, coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -&gt; String?, onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -&gt; Unit, onSaveJournalEntry: (JournalItemRef, Int?, String) -&gt; Unit, onOpenInLibrary: (() -&gt; Unit)?, onRemove: () -&gt; Unit, )</ID>
     <ID>LongMethod:JournalStatsContent.kt$@Composable fun JournalStatsContent( snapshot: JournalSnapshot, coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -&gt; String? = { item, _ -&gt; item.coverUrl }, onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -&gt; Unit = { _, _ -&gt; }, onDeleteItemJournal: (String) -&gt; Unit, onSaveJournalEntry: (JournalItemRef, Int?, String) -&gt; Unit, onOpenInLibrary: ((ReadableItem) -&gt; Unit)? = null, contentTopInset: Dp = 0.dp, // Whether anything has scrolled under the bar (it then needs its glass). onScrolledChanged: (Boolean) -&gt; Unit = {}, modifier: Modifier = Modifier, // Lists read to the end; the period's show under its finished books. finishedLists: List&lt;JournalFinishedList&gt; = emptyList(), listCover: JournalListCover? = null, // The reader's highlights and saved words; the month's show in Highlights this month. marks: JournalMarks = JournalMarks(), // Opens the Bookmarks page; without one, Highlights this month has no See all. onOpenBookmarks: (() -&gt; Unit)? = null, )</ID>
@@ -47,12 +47,7 @@
     <ID>MagicNumber:JournalLayout.kt$5</ID>
     <ID>MagicNumber:JournalLayout.kt$7</ID>
     <ID>MagicNumber:JournalLayout.kt$8</ID>
-    <ID>MagicNumber:JournalOverviewModel.kt$0.25f</ID>
-    <ID>MagicNumber:JournalOverviewModel.kt$0.5f</ID>
-    <ID>MagicNumber:JournalOverviewModel.kt$0.75f</ID>
     <ID>MagicNumber:JournalOverviewModel.kt$10</ID>
-    <ID>MagicNumber:JournalOverviewModel.kt$3</ID>
-    <ID>MagicNumber:JournalOverviewModel.kt$4</ID>
     <ID>MagicNumber:JournalOverviewModel.kt$5</ID>
     <ID>MagicNumber:JournalOverviewModel.kt$60L</ID>
     <ID>MagicNumber:JournalOverviewModel.kt$60_000L</ID>
@@ -110,7 +105,6 @@
     <ID>ModifierWithoutDefault:JournalFinishedScreen.kt$modifier</ID>
     <ID>ModifierWithoutDefault:JournalRatingEditor.kt$modifier</ID>
     <ID>MutableStateAutoboxing:JournalRatingEditorComposeTest.kt$JournalRatingEditorComposeTest$mutableStateOf&lt;Int?&gt;(9)</ID>
-    <ID>ReturnCount:JournalOverviewModel.kt$internal fun journalHeatLevel(value: Int, maxValue: Int): Int</ID>
     <ID>ReturnCount:JournalPageCounting.kt$private fun knownPageDelta( fromPage: Int?, toPage: Int?, fromPercent: Double?, toPercent: Double?, pageCount: Int?, ): Int</ID>
     <ID>ReturnCount:JournalReadingModel.kt$internal fun journalReadingHours(buckets: List&lt;JournalTimeBucket&gt;): Pair&lt;Int, Int&gt;?</ID>
     <ID>ReturnCount:JournalStateComputer.kt$JournalCatalogItemLookup$fun find( itemId: String, events: List&lt;JournalReadingEvent&gt;, sessions: List&lt;JournalReadingSession&gt;, entry: ItemJournalEntry?, ): ReadableItem?</ID>

@@ -22,6 +22,7 @@
     <ID>MaxLineLength:JournalDao.kt$JournalDao$@Query("SELECT * FROM item_journal_entries WHERE sourceType = :sourceType AND syncState IN ('DIRTY', 'FAILED') ORDER BY updatedAtEpochMillis ASC")</ID>
     <ID>MaxLineLength:JournalDao.kt$JournalDao$@Query("SELECT * FROM journal_reading_sessions WHERE sourceType = :sourceType AND syncState IN ('DIRTY', 'FAILED') ORDER BY endedAtEpochMillis ASC")</ID>
     <ID>MaxLineLength:JournalDao.kt$JournalDao$@Query("UPDATE journal_reading_sessions SET syncState = 'CLEAN' WHERE sourceType = :sourceType AND remoteSessionId IS NULL AND id LIKE 'local:%'")</ID>
+    <ID>MaxLineLength:ReaderAnnotationDaoTest.kt$ReaderAnnotationDaoTest$assertEquals(listOf("never-sent", "passage", "waiting"), listOf("waiting", "never-sent", "passage").filter { dao.getHighlight(it) != null }.sorted())</ID>
     <ID>MaxLineLength:ServerListEntities.kt$ServerListEntity$*</ID>
     <ID>MaxLineLength:UnifiedReaderDatabase.kt$UnifiedReaderDatabaseMigrations.&lt;no name provided&gt;$"CREATE INDEX IF NOT EXISTS index_download_queue_entries_createdAtEpochMillis ON download_queue_entries (createdAtEpochMillis)"</ID>
     <ID>MaxLineLength:UnifiedReaderDatabase.kt$UnifiedReaderDatabaseMigrations.&lt;no name provided&gt;$database.execSQL("CREATE INDEX IF NOT EXISTS index_journal_reading_sessions_endedAtEpochMillis ON journal_reading_sessions (endedAtEpochMillis)")</ID>
@@ -31,11 +32,11 @@
     <ID>MaxLineLength:UnifiedReaderDatabaseMigrationTest.kt$UnifiedReaderDatabaseMigrationTest$database.execSQL("INSERT INTO list_preferences (listId, pinnedAtEpochMillis, hidden, openedAtEpochMillis) VALUES ('kavita:shelf:4', NULL, 1, 5)")</ID>
     <ID>TooManyFunctions:JournalDao.kt$JournalDao</ID>
     <ID>TooManyFunctions:JournalEntityMappers.kt$com.example.unifiedreader.core.database.entity.JournalEntityMappers.kt</ID>
+    <ID>TooManyFunctions:ReaderAnnotationDao.kt$ReaderAnnotationDao</ID>
     <ID>TooManyFunctions:RemoteCatalogDao.kt$RemoteCatalogDao</ID>
     <ID>TooManyFunctions:RemoteCatalogEntityMappers.kt$com.example.unifiedreader.core.database.entity.RemoteCatalogEntityMappers.kt</ID>
     <ID>TooManyFunctions:ServerListDao.kt$ServerListDao</ID>
     <ID>TooManyFunctions:UnifiedReaderDatabase.kt$UnifiedReaderDatabase : RoomDatabase</ID>
     <ID>TooManyFunctions:UserListDao.kt$UserListDao</ID>
-    <ID>TooManyFunctions:ReaderAnnotationDao.kt$ReaderAnnotationDao</ID>
   </CurrentIssues>
 </SmellBaseline>
