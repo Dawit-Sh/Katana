@@ -47,6 +47,17 @@ EXTRA_RULES = (
     "HSPLcom/example/unifiedreader/core/model/AuthorOrderEntry;->**(**)**",
     "HSPLcom/example/unifiedreader/core/model/LibraryFiltersKt;->**(**)**",
     "HSPLcom/example/unifiedreader/ui/components/AppStartupLog;->**(**)**",
+    # Katana 1.4.0's Home (the start screen on phones), Notes, Journal, Words and the Katana Desk
+    # sync came after the last collection and had no rules at all.
+    "HSPLcom/example/unifiedreader/feature/home/**;->**(**)**",
+    "HSPLcom/example/unifiedreader/AppHomeScreen*;->**(**)**",
+    "HSPLcom/example/unifiedreader/AppKatanaScreens*;->**(**)**",
+    "HSPLcom/example/unifiedreader/AppMyWordsScreen*;->**(**)**",
+    "HSPLcom/example/unifiedreader/KatanaDesk*;->**(**)**",
+    "HSPLcom/example/unifiedreader/ComposableSingletons$AppHomeScreenKt*;->**(**)**",
+    "HSPLcom/example/unifiedreader/ComposableSingletons$AppKatanaScreensKt*;->**(**)**",
+    "HSPLcom/example/unifiedreader/ComposableSingletons$AppMyWordsScreenKt*;->**(**)**",
+    "HSPLcom/example/unifiedreader/ComposableSingletons$KatanaDesk*;->**(**)**",
 )
 
 # Code that is not ours to profile, or that only tests and tooling use.
