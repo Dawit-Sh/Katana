@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.feature.home.HomeSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -46,6 +47,16 @@ class KatanaDeskLibraryMarksTest {
         assertEquals(KATANA_DESK_OTHER_PC_BOOK, katanaDeskBookNotHere(katanaDeskLeftBehindId("old", "katana_desk:item:18"), otherwise))
         assertEquals(otherwise, katanaDeskBookNotHere("katana_desk:item:18", otherwise))
         assertEquals(otherwise, katanaDeskBookNotHere(null, otherwise))
+    }
+
+    @Test
+    fun aBookNotHereOnAPhoneWithNoDeskIsGoneNotWaitingForASync() {
+        assertEquals("That book isn't in this device's library anymore.", bookNotHereText("document-1", HomeSource.Phone))
+        assertEquals(
+            "That book isn't on this device's list yet. It comes with the next sync.",
+            bookNotHereText("katana_desk:item:18", HomeSource.Desk),
+        )
+        assertEquals(KATANA_DESK_OTHER_PC_BOOK, bookNotHereText(katanaDeskLeftBehindId("old", "katana_desk:item:18"), HomeSource.Phone))
     }
 
     @Test

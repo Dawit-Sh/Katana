@@ -8,9 +8,20 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
 /**
+ * What the phone's catalog says of a book, by item id, for Home's own figures: its author, where it stands now (0 to 1,
+ * null when the catalog has no place for it) and whether it's still on this phone.
+ */
+class HomePhoneCatalog(
+    val authorOf: (String) -> String = { "" },
+    val progressOf: (String) -> Double? = { null },
+    val has: (String) -> Boolean = { true },
+)
+
+/**
  * Home's figures from the phone's own journal, for a phone not paired with Katana Desk: the same shape as the desk's
  * dashboard, every sitting a device sitting (this phone), pages from the places the sessions moved through.
- * [authorOf] names a book's author from the phone's catalog (by item id); [goalMinutes] is the phone's reading goal.
+ * [catalog] names a book's author and its place from the phone's catalog; [goalMinutes] is the phone's reading goal.
+ * Only a book still on the phone is offered to go on with.
  */
 object LocalHomeDashboard {
     fun from(
@@ -18,7 +29,7 @@ object LocalHomeDashboard {
         goalMinutes: Int,
         nowEpochMillis: Long,
         zone: ZoneId = ZoneId.systemDefault(),
-        authorOf: (String) -> String = { "" },
+        catalog: HomePhoneCatalog = HomePhoneCatalog(),
         library: HomeLibrary = HomeLibrary(),
         kept: HomeKept = HomeKept(),
     ): HomeDashboard {
@@ -37,19 +48,24 @@ object LocalHomeDashboard {
 
         // Each book's latest session: where it is now.
         val latest = read.groupBy(JournalReadingSession::itemId).mapValues { (_, list) -> list.maxBy(JournalReadingSession::endedAtEpochMillis) }
+        // Where a book stands now: the catalog's place, the one Library shows, else the journal's last. A sitting closed
+        // before the book reported its place saves 0, which mustn't hide a book half read.
+        fun nowOf(session: JournalReadingSession): Double =
+            catalog.progressOf(session.itemId)?.takeIf { it > 0.0 }?.coerceIn(0.0, 1.0) ?: fractionOf(session)
         fun book(session: JournalReadingSession) = HomeBook(
             bookId = session.itemId,
             title = session.itemTitle,
-            author = authorOf(session.itemId),
+            author = catalog.authorOf(session.itemId),
             format = session.format.name.lowercase(),
-            fraction = fractionOf(session),
+            fraction = nowOf(session),
             openedAtEpochMillis = session.endedAtEpochMillis,
             lastDevice = THIS_PHONE,
             secondsLeft = null,
         )
         val byRecent = latest.values.sortedByDescending(JournalReadingSession::endedAtEpochMillis)
-        val reading = byRecent.filter { fractionOf(it) in STARTED..UNDER_FINISHED }.map(::book)
-        val continueSession = byRecent.firstOrNull { fractionOf(it) in STARTED..UNDER_FINISHED }
+        val going = byRecent.filter { catalog.has(it.itemId) && nowOf(it) in STARTED..UNDER_FINISHED }
+        val reading = going.map(::book)
+        val continueSession = going.firstOrNull()
         val finishedAt = read.filter { (it.toPercent ?: 0.0) / PERCENT >= FINISHED }
             .groupBy(JournalReadingSession::itemId).mapValues { (_, list) -> dayOf(list.minOf(JournalReadingSession::endedAtEpochMillis)) }
 
@@ -89,9 +105,9 @@ object LocalHomeDashboard {
                 HomeContinue(
                     bookId = session.itemId,
                     title = session.itemTitle,
-                    author = authorOf(session.itemId),
+                    author = catalog.authorOf(session.itemId),
                     format = session.format.name.lowercase(),
-                    fraction = fractionOf(session),
+                    fraction = nowOf(session),
                     page = session.toPage,
                     pages = session.pageCount,
                     lastDevice = THIS_PHONE,
@@ -99,7 +115,9 @@ object LocalHomeDashboard {
                 )
             },
             bookDays = continueSession?.let { current ->
+                // Only sittings that saved a place say where the book stood at a day's end.
                 val mine = read.filter { it.itemId == current.itemId }
+                val placed = mine.filter { fractionOf(it) > 0.0 }
                 (BOOK_DAYS - 1 downTo 0).map { back ->
                     val day = today.minusDays(back.toLong())
                     val that = mine.filter { dayOf(it.startedAtEpochMillis) == day }
@@ -108,13 +126,14 @@ object LocalHomeDashboard {
                         pcSeconds = 0L,
                         deviceSeconds = that.sumOf { it.durationMillis } / MILLIS,
                         sittings = that.size,
-                        fractionAtEnd = mine.filter { dayOf(it.endedAtEpochMillis) <= day }.maxByOrNull(JournalReadingSession::endedAtEpochMillis)?.let(::fractionOf),
+                        fractionAtEnd = placed.filter { dayOf(it.endedAtEpochMillis) <= day }
+                            .maxByOrNull(JournalReadingSession::endedAtEpochMillis)?.let(::fractionOf),
                     )
                 }
             }.orEmpty(),
             reading = reading,
             recent = byRecent.take(RECENT).map(::book),
-            almostDone = byRecent.filter { fractionOf(it) in ALMOST..UNDER_FINISHED }.sortedByDescending(::fractionOf).take(ALMOST_COUNT).map(::book),
+            almostDone = going.filter { nowOf(it) >= ALMOST }.sortedByDescending(::nowOf).take(ALMOST_COUNT).map(::book),
             upNext = emptyList(),
             topWeek = thisWeek.groupBy(JournalReadingSession::itemId)
                 .map { (id, list) -> HomeTopBook(id, list.last().itemTitle, list.sumOf { it.durationMillis } / MILLIS) }

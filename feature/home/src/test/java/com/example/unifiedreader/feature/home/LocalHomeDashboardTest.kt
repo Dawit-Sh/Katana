@@ -31,7 +31,8 @@ class LocalHomeDashboardTest {
             // Opened and closed at once: not reading.
             session("z1", "moby", "Moby-Dick", "2026-12-05T17:00", minutes = 0, from = 30.0, to = 30.0),
         )
-        val home = LocalHomeDashboard.from(sessions, goalMinutes = 30, nowEpochMillis = now, zone = zone, authorOf = { if (it == "moby") "Herman Melville" else "" })
+        val catalog = HomePhoneCatalog(authorOf = { if (it == "moby") "Herman Melville" else "" })
+        val home = LocalHomeDashboard.from(sessions, goalMinutes = 30, nowEpochMillis = now, zone = zone, catalog = catalog)
 
         assertEquals("2026-12-05", home.today)
         assertEquals(HomeGoal(minutes = 30, todaySeconds = 50 * 60L), home.goal)
@@ -71,6 +72,41 @@ class LocalHomeDashboardTest {
         assertEquals((40 + 60 + 30) * 60L, home.hours[8])
         assertEquals(12, home.months.size)
         assertEquals(7, home.weekdays.size)
+    }
+
+    @Test
+    fun `a sitting that saved no place doesn't hide the book being read`() {
+        val sessions = listOf(
+            // Closed before the book said where it was: saved at 0.
+            session("m2", "moby", "Moby-Dick", "2026-12-05T09:00", minutes = 1, from = 0.0, to = 0.0),
+            session("m1", "moby", "Moby-Dick", "2026-12-03T09:00", minutes = 30, from = 2.0, to = 7.0),
+            session("e1", "emma", "Emma", "2026-11-20T08:00", minutes = 20, from = 0.0, to = 1.0),
+        )
+        val catalog = HomePhoneCatalog(progressOf = { if (it == "moby") 0.07 else null })
+        val home = LocalHomeDashboard.from(sessions, goalMinutes = 30, nowEpochMillis = now, zone = zone, catalog = catalog)
+
+        val going = home.continueBook!!
+        assertEquals("moby", going.bookId)
+        assertEquals(0.07, going.fraction, 1e-9)
+        assertEquals(listOf("moby", "emma"), home.reading.map(HomeBook::bookId))
+        // The day of the empty sitting still ends where the book stood.
+        assertEquals(0.07, home.bookDays.last().fractionAtEnd!!, 1e-9)
+    }
+
+    @Test
+    fun `a book gone from the phone isn't offered to go on with`() {
+        val sessions = listOf(
+            session("f1", "fit", "Fit test", "2026-12-05T09:00", minutes = 5, from = 0.0, to = 1.0),
+            session("m1", "moby", "Moby-Dick", "2026-12-04T09:00", minutes = 30, from = 2.0, to = 7.0),
+        )
+        val catalog = HomePhoneCatalog(has = { it != "fit" })
+        val home = LocalHomeDashboard.from(sessions, goalMinutes = 30, nowEpochMillis = now, zone = zone, catalog = catalog)
+
+        assertEquals("moby", home.continueBook?.bookId)
+        assertEquals(listOf("moby"), home.reading.map(HomeBook::bookId))
+        // Its reading still counts.
+        assertEquals((5 + 30) * 60L, home.week.seconds)
+        assertEquals(listOf("fit", "moby"), home.recent.map(HomeBook::bookId))
     }
 
     @Test

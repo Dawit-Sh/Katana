@@ -35,6 +35,7 @@ import com.example.unifiedreader.feature.home.HomeCover
 import com.example.unifiedreader.feature.home.HomeDashboard
 import com.example.unifiedreader.feature.home.HomeKept
 import com.example.unifiedreader.feature.home.HomeLayout
+import com.example.unifiedreader.feature.home.HomePhoneCatalog
 import com.example.unifiedreader.feature.home.HomePreferences
 import com.example.unifiedreader.feature.home.HomeScreen
 import com.example.unifiedreader.feature.home.HomeSource
@@ -191,7 +192,10 @@ internal fun rememberHomeParts(
     }
     // The phone's own figures, for a phone with no desk (or a desk with no Home figures), off the main thread.
     val needsLocal = desk is DeskDashboardState.NotPaired || desk is DeskDashboardState.OlderDesk
-    val local by produceState<HomeDashboard?>(null, needsLocal, sessions, readingGoal, now / LOCAL_REFRESH_MILLIS, words.size) {
+    val progress = uiState.progressByItemId
+    val local by produceState<HomeDashboard?>(
+        null, needsLocal, sessions, readingGoal, now / LOCAL_REFRESH_MILLIS, words.size, itemsById, progress,
+    ) {
         value = if (!needsLocal || sessions.none { it.durationMillis > 0L }) {
             null
         } else {
@@ -201,7 +205,12 @@ internal fun rememberHomeParts(
                     goalMinutes = readingGoal,
                     nowEpochMillis = System.currentTimeMillis(),
                     zone = ZoneId.systemDefault(),
-                    authorOf = { id -> itemsById[id]?.bookMetadata?.primaryAuthor().orEmpty() },
+                    catalog = HomePhoneCatalog(
+                        authorOf = { id -> itemsById[id]?.bookMetadata?.primaryAuthor().orEmpty() },
+                        progressOf = { id -> progress[id]?.fraction?.toDouble() },
+                        // Until the catalog has loaded, no book is known to be gone.
+                        has = { id -> itemsById.isEmpty() || id in itemsById },
+                    ),
                     kept = HomeKept(words = words.size.toLong()),
                 )
             }
@@ -232,8 +241,7 @@ internal fun rememberHomeParts(
     val dark = MaterialTheme.colorScheme.background.luminance() < HALF
     val toasts = LocalAppToastState.current
     val notHere: (String?) -> Unit = { itemId ->
-        val text = katanaDeskBookNotHere(itemId, "That book isn't on this device's list yet. It comes with the next sync.")
-        toasts?.show(AppToastMessage(text = text, icon = AppToastIcon.Error))
+        toasts?.show(AppToastMessage(text = bookNotHereText(itemId, source), icon = AppToastIcon.Error))
     }
     val actions = object : HomeActions {
         override fun openBook(book: HomeBookRef) {
@@ -391,3 +399,16 @@ class KatanaThemeToggle(context: Context) {
         const val KEY_DARK = "dark"
     }
 }
+
+/**
+ * What Home and Notes say of a book that isn't here: with a desk paired it comes with the next sync; a phone on its own
+ * ([HomeSource.Phone]) has no sync to wait for, so the book is gone from its library.
+ */
+internal fun bookNotHereText(itemId: String?, source: HomeSource): String = katanaDeskBookNotHere(
+    itemId,
+    if (source is HomeSource.Phone) {
+        "That book isn't in this device's library anymore."
+    } else {
+        "That book isn't on this device's list yet. It comes with the next sync."
+    },
+)

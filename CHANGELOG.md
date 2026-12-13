@@ -3,6 +3,11 @@
 What changed in each version of Katana, newest first. The same notes come with each
 [release](https://github.com/Dawit-Sh/Katana/releases), where the APKs are.
 
+## 1.4.1 (2026-12-13)
+
+- **Home picks the right book again.** On a phone without Katana Desk, Home's Continue shows the book you're actually reading, at the place Library shows, even if you last opened it for a moment without turning a page. A book that's no longer on the phone isn't offered any more, and if one can't be found, Katana says it isn't in the library anymore instead of waiting for a sync that never comes.
+- Home, Notes, Journal, My words and the Katana Desk sync are now compiled ahead of time like the rest of the app, which helps older tablets most in the first day after an update.
+
 ## 1.4.0 (2026-12-12)
 
 Your whole Katana Desk library on your phone, read straight from your PC, plus Home, Notes and a new Journal.
